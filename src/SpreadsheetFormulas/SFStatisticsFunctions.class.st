@@ -22,6 +22,7 @@ SFStatisticsFunctions >> allNumbersOf: values [
 	"The numbers of the functions with an A at the end of their names. In cells a text is 0, and TRUE is 1."
 
 	| numbers |
+	self stopAtErrorsOf: values.
 	numbers := OrderedCollection new.
 	values do: [ :value |
 			| type |
@@ -29,6 +30,7 @@ SFStatisticsFunctions >> allNumbersOf: values [
 			(type == #reference or: [ type == #array ])
 				ifTrue: [
 						value valuesDo: [ :each |
+								each sfType == #error ifTrue: [ (value errorFor: self conventions) signal ].
 								numbers add: (each sfType == #text
 										 ifTrue: [ 0.0 ]
 										 ifFalse: [ each sfNumberIn: evaluation ]) ] ]
@@ -367,7 +369,7 @@ SFStatisticsFunctions >> numbersIn: aMatrix [
 	| numbers |
 	numbers := OrderedCollection new.
 	aMatrix valuesDo: [ :value |
-			value sfType == #error ifTrue: [ value signal ].
+			value sfType == #error ifTrue: [ (aMatrix errorFor: self conventions) signal ].
 			value sfType == #number ifTrue: [ numbers add: value ] ].
 	^ numbers
 ]
@@ -526,6 +528,7 @@ SFStatisticsFunctions >> rank: number in: numbers order: order [
 
 	<formula: 'RANK(number:number, numbers:numbers, order:number=0)'>
 	<formula: 'RANK.EQ(number:number, numbers:numbers, order:number=0)'>
+	numbers isEmpty ifTrue: [ self conventions errorOfEmptyRank signal ].
 	(numbers includes: number) ifFalse: [ self failNotAvailable ].
 	^ (numbers count: [ :each |
 			   order = 0.0

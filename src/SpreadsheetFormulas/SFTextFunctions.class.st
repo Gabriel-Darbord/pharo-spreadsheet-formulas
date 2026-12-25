@@ -574,10 +574,12 @@ SFTextFunctions >> textIn: value [
 
 { #category : 'private' }
 SFTextFunctions >> textOf: aValue isStrict: aBoolean [
+	"A logical value is TRUE or FALSE here also where it is a number elsewhere."
 
 	| type |
 	type := aValue sfType.
 	type == #error ifTrue: [ ^ self conventions textFromError: aValue ].
+	type == #logical ifTrue: [ ^ aValue asString asUppercase ].
 	(aBoolean and: [ type == #text ]) ifTrue: [
 		^ String streamContents: [ :stream | stream << '"' << (aValue copyReplaceAll: '"' with: '""') << '"' ] ].
 	^ aValue sfTextIn: evaluation
@@ -652,5 +654,5 @@ SFTextFunctions >> value: value [
 	value isString ifFalse: [
 			(value sfType == #logical and: [ self conventions logicalsAreNumbers not ]) ifTrue: [ self failValue ].
 			^ value sfNumberIn: evaluation ].
-	^ ((SFTextNumberReader calendar: self calendar) numberFrom: value) ifNil: [ self failValue ]
+	^ (self conventions numberReader numberFrom: value) ifNil: [ self failValue ]
 ]

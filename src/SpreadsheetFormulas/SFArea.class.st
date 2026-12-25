@@ -100,8 +100,10 @@ SFArea >> broadcastRow: row column: column [
 SFArea >> cellsDo: aBlock [
 	"Give the row, the column and the value of the cells that are not empty. The numbers are those of the sheet."
 
+	| lastColumn |
+	lastColumn := right min: sheet columnCount.
 	top to: (bottom min: sheet rowCount) do: [ :row |
-			left to: (right min: sheet columnCount) do: [ :column |
+			left to: lastColumn do: [ :column |
 			(sheet valueAtRow: row column: column) ifNotNil: [ :value | aBlock value: row value: column value: value ] ] ]
 ]
 
@@ -122,6 +124,20 @@ SFArea >> demand [
 	"Make sure that my cells have their values. It is faster than to find it out cell by cell."
 
 	sheet workbook engine needArea: self
+]
+
+{ #category : 'accessing' }
+SFArea >> errorFor: conventions [
+	"The error that wins when several of my cells have one."
+
+	| found column |
+	self cellsDo: [ :eachRow :eachColumn :value |
+			value sfType == #error ifTrue: [
+					conventions readsAlongColumns ifFalse: [ ^ value ].
+					(found isNil or: [ eachColumn < column ]) ifTrue: [
+							found := value.
+							column := eachColumn ] ] ].
+	^ found
 ]
 
 { #category : 'computing' }

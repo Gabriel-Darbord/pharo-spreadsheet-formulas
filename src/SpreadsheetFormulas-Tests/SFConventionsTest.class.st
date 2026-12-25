@@ -71,11 +71,50 @@ SFConventionsTest >> testCriteriaPatterns [
 ]
 
 { #category : 'tests' }
+SFConventionsTest >> testErrorOfAnArea [
+	"Excel reads an area along the rows, LibreOffice along the columns."
+
+	self put: #( #( 1 '=NA()' ) #( '=1/0' 2 ) ).
+	self
+		assert: '=SUM(A1:B2)' givesInExcel: #'#N/A' inLibreOffice: #'#DIV/0!';
+		assert: '=AND(A1:B2)' givesInExcel: #'#N/A' inLibreOffice: #'#DIV/0!';
+		assert: '=SUBTOTAL(9,A1:B2)' givesInExcel: #'#N/A' inLibreOffice: #'#DIV/0!';
+		assert: '=SUMPRODUCT(A1:B2)' givesInExcel: #'#N/A' inLibreOffice: #'#DIV/0!';
+		assert: '=CONCAT(A1:B2)' givesInExcel: #'#N/A' inLibreOffice: #'#N/A'
+]
+
+{ #category : 'tests' }
+SFConventionsTest >> testIfErrorKeepsTheReference [
+	"A text in a cell is no number, but the text itself is an argument that is refused."
+
+	self put: #( #( 'a' ) ).
+	self assert: '=SUM(IFERROR(A1,1),2)' givesInExcel: #'#VALUE!' inLibreOffice: 2
+]
+
+{ #category : 'tests' }
+SFConventionsTest >> testLiteralTextAmongNumbers [
+
+	self
+		assert: '=SUM("3",1)' givesInExcel: 4 inLibreOffice: #'#VALUE!';
+		assert: '=AND("TRUE",1)' givesInExcel: true inLibreOffice: #'#VALUE!'
+]
+
+{ #category : 'tests' }
 SFConventionsTest >> testLogicalValues [
 
 	self
 		assert: '=TRUE=1' givesInExcel: false inLibreOffice: true;
 		assert: '="a"<TRUE' givesInExcel: true inLibreOffice: false
+]
+
+{ #category : 'tests' }
+SFConventionsTest >> testNumbersAndTextsInCriteria [
+
+	self put: #( #( 3 ) #( '3' ) #( 17 ) #( true ) ).
+	self
+		assert: '=COUNTIF(A1:A4,3)' givesInExcel: 2 inLibreOffice: 1;
+		assert: '=COUNTIF(A1:A4,"<=2")' givesInExcel: 0 inLibreOffice: 1;
+		assert: '=MATCH("17",A1:A4,0)' givesInExcel: #'#N/A' inLibreOffice: 3
 ]
 
 { #category : 'tests' }
@@ -87,10 +126,62 @@ SFConventionsTest >> testPowerOfZero [
 ]
 
 { #category : 'tests' }
+SFConventionsTest >> testTextAsCondition [
+
+	self
+		assert: '=IF("3.5",1,2)' givesInExcel: #'#VALUE!' inLibreOffice: 1;
+		assert: '=IF("true",1,2)' givesInExcel: 1 inLibreOffice: 1
+]
+
+{ #category : 'tests' }
+SFConventionsTest >> testTextAsDate [
+
+	self
+		assert: '="2/3/04"+0' givesInExcel: 38020 inLibreOffice: 38020;
+		assert: '="04-2-3"+0' givesInExcel: 37713 inLibreOffice: 38020;
+		assert: '="2024-02-29T12:00"+0' givesInExcel: 45351.5 inLibreOffice: 45351.5
+]
+
+{ #category : 'tests' }
 SFConventionsTest >> testTextAsNumber [
 
 	self
-		assert: '="1,234"+0' givesInExcel: 1234 inLibreOffice: #'#VALUE!';
+		assert: '="1,234"+0' givesInExcel: 1234 inLibreOffice: 1234;
 		assert: '="2024-02-29"+0' givesInExcel: 45351 inLibreOffice: 45351;
-		assert: '="12"+0' givesInExcel: 12 inLibreOffice: 12
+		assert: '="12"+0' givesInExcel: 12 inLibreOffice: 12;
+		assert: '="(3)"+0' givesInExcel: -3 inLibreOffice: -3;
+		assert: '="5-"+0' givesInExcel: #'#VALUE!' inLibreOffice: -5;
+		assert: '="5-%"+0' givesInExcel: #'#VALUE!' inLibreOffice: -0.05;
+		assert: '="-5-"+0' givesInExcel: #'#VALUE!' inLibreOffice: #'#VALUE!';
+		assert: '="TRUE"+0' givesInExcel: #'#VALUE!' inLibreOffice: 1
+]
+
+{ #category : 'tests' }
+SFConventionsTest >> testTextOfLogicalValue [
+
+	self
+		assert: '=TRUE&"a"' givesInExcel: 'TRUEa' inLibreOffice: '1a';
+		assert: '=VALUETOTEXT(TRUE)' givesInExcel: 'TRUE' inLibreOffice: 'TRUE'
+]
+
+{ #category : 'tests' }
+SFConventionsTest >> testVeryLargeNumbersAsText [
+
+	self
+		assert: '=1E21&""' givesInExcel: '1E+21' inLibreOffice: '1E+021';
+		assert: '=100&""' givesInExcel: '100' inLibreOffice: '100'
+]
+
+{ #category : 'tests' }
+SFConventionsTest >> testWhichErrorWins [
+	"In LibreOffice the last operand is taken first, except when the error is not in a cell."
+
+	self put: #( #( '=NA()' '=1/0' ) ).
+	self
+		assert: '=A1+B1' givesInExcel: #'#N/A' inLibreOffice: #'#DIV/0!';
+		assert: '=NA()+1/0' givesInExcel: #'#N/A' inLibreOffice: #'#N/A';
+		assert: '="a"+NA()' givesInExcel: #'#VALUE!' inLibreOffice: #'#N/A';
+		assert: '=SUM(A1,B1)' givesInExcel: #'#N/A' inLibreOffice: #'#DIV/0!';
+		assert: '=SUM(-A1,B1)' givesInExcel: #'#N/A' inLibreOffice: #'#N/A';
+		assert: '=OR(A1<1,B1)' givesInExcel: #'#N/A' inLibreOffice: #'#N/A'
 ]

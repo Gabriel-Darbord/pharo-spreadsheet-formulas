@@ -60,6 +60,18 @@ SFLibreOfficeConventions >> compareNumber: aNumber with: anotherNumber [
 		  ifFalse: [ (aNumber - anotherNumber) sign asInteger ]
 ]
 
+{ #category : 'converting' }
+SFLibreOfficeConventions >> convertsLastArgumentFirst [
+
+	^ true
+]
+
+{ #category : 'converting' }
+SFLibreOfficeConventions >> convertsTextsInLists [
+
+	^ false
+]
+
 { #category : 'comparison' }
 SFLibreOfficeConventions >> criterionOfRecords: aValue [
 
@@ -84,11 +96,25 @@ SFLibreOfficeConventions >> emptyCriteriaRowFindsAll [
 	^ false
 ]
 
+{ #category : 'numbers' }
+SFLibreOfficeConventions >> errorOfEmptyRank [
+
+	^ SFError value
+]
+
+{ #category : 'searching' }
+SFLibreOfficeConventions >> errorOfTableInMatch [
+
+	^ SFError value
+]
+
 { #category : 'computing' }
 SFLibreOfficeConventions >> floor: aNumber [
-	"The integer below, as somebody who sees 15 digits."
+	"The integer below, as somebody who sees 15 digits. From 1E15 on there are no other digits."
 
-	^ (SFDecimal fromFloat: aNumber) asFloat floor
+	^ aNumber abs >= 1.0e15
+		  ifTrue: [ aNumber floor ]
+		  ifFalse: [ (SFDecimal fromFloat: aNumber) asFloat floor ]
 ]
 
 { #category : 'computing' }
@@ -138,6 +164,12 @@ SFLibreOfficeConventions >> isWide: aCharacter [
 	^ aCharacter codePoint > 16r10FF
 ]
 
+{ #category : 'computing' }
+SFLibreOfficeConventions >> keepsReferences [
+
+	^ true
+]
+
 { #category : 'testing' }
 SFLibreOfficeConventions >> logicalsAreNumbers [
 
@@ -152,17 +184,10 @@ SFLibreOfficeConventions >> negativeCurrencyFormat: aString [
 
 { #category : 'converting' }
 SFLibreOfficeConventions >> numberFromText: aString [
-	"Only a text that means the same in all languages is a number: 12, 1E3, 2020-12-31 or 10:30."
+	"TRUE and FALSE are numbers too, as texts."
 
-	| trimmed shape |
-	trimmed := aString trimBoth.
-	shape := self shapeOf: trimmed.
-	(#( '9' '+9' '-9' '9e9' '9e+9' '9e-9' '+9e9' '+9e+9' '+9e-9' '-9e9' '-9e+9' '-9e-9' ) includes: shape) ifTrue: [
-		^ (SFTextNumberReader calendar: calendar) plainNumberFrom: trimmed ].
-	(#( '9:9' '9:9:9' '9:9:9.9' '9-9-9' '9-9-9t9:9' '9-9-9t9:9:9' '9-9-9t9:9:9.9' '9-9-9 9:9' '9-9-9 9:9:9' '9-9-9 9:9:9.9' )
-		 includes: shape) ifFalse: [ ^ nil ].
-	((shape at: 2) = $- and: [ (trimmed indexOf: $-) < 4 ]) ifTrue: [ ^ nil ].
-	^ (SFTextNumberReader calendar: calendar) dateAndTimeFrom: (trimmed copyReplaceAll: 'T' with: ' ')
+	^ (super numberFromText: aString) ifNil: [
+		  (self logicalFromText: aString) ifNotNil: [ :logical | self numberInPlaceOf: logical ] ]
 ]
 
 { #category : 'comparing' }
@@ -172,6 +197,18 @@ SFLibreOfficeConventions >> numberInPlaceOf: aValue [
 	^ aValue == false
 		ifTrue: [ 0.0 ]
 		ifFalse: [ aValue ]
+]
+
+{ #category : 'converting' }
+SFLibreOfficeConventions >> numberReader [
+
+	^ SFLibreOfficeNumberReader calendar: calendar
+]
+
+{ #category : 'searching' }
+SFLibreOfficeConventions >> numbersFindTexts [
+
+	^ false
 ]
 
 { #category : 'searching' }
@@ -184,7 +221,7 @@ SFLibreOfficeConventions >> operandOfBareOperator: aString [
 ]
 
 { #category : 'computing' }
-SFLibreOfficeConventions >> plusKeepsReferences [
+SFLibreOfficeConventions >> readsAlongColumns [
 
 	^ true
 ]
@@ -207,21 +244,6 @@ SFLibreOfficeConventions >> roundShare: aNumber toDigits: digits [
 
 	aNumber = 0.0 ifTrue: [ ^ 0.0 ].
 	^ self round: aNumber toPlaces: digits - 1 - (aNumber abs log: 10) floor
-]
-
-{ #category : 'conversion' }
-SFLibreOfficeConventions >> shapeOf: aString [
-	"The text with 9 in the place of each row of digits."
-
-	^ String streamContents: [ :stream |
-			  | isAfterDigit |
-			  isAfterDigit := false.
-			  aString do: [ :each |
-					  (isAfterDigit and: [ each isDigit ]) ifFalse: [
-							  stream nextPut: (each isDigit
-									   ifTrue: [ $9 ]
-									   ifFalse: [ each asLowercase ]) ].
-					  isAfterDigit := each isDigit ] ]
 ]
 
 { #category : 'texts' }
@@ -301,6 +323,29 @@ SFLibreOfficeConventions >> textFromError: anError [
 	^ anError signal
 ]
 
+{ #category : 'converting' }
+SFLibreOfficeConventions >> textFromLogical: aBoolean [
+	"A logical value is a number, and so is its text."
+
+	^ aBoolean
+		  ifTrue: [ '1' ]
+		  ifFalse: [ '0' ]
+]
+
+{ #category : 'converting' }
+SFLibreOfficeConventions >> textFromNumber: aFloat [
+	"From 1E16 on and up to 1E-15 the text has a power of ten, with three digits."
+
+	^ (SFDecimal fromShortestTextOf: aFloat) textWithLongPower
+]
+
+{ #category : 'converting' }
+SFLibreOfficeConventions >> truthOfText: aString [
+	"The text of a number is TRUE when the number is not 0."
+
+	^ (self numberFromText: aString) ifNotNil: [ :number | number ~= 0.0 ]
+]
+
 { #category : 'comparing' }
 SFLibreOfficeConventions >> typeInLookupOf: aValue [
 
@@ -311,11 +356,30 @@ SFLibreOfficeConventions >> typeInLookupOf: aValue [
 		ifFalse: [ type ]
 ]
 
+{ #category : 'searching' }
+SFLibreOfficeConventions >> valueFoundByText: aValue [
+	"A text finds the numbers and the logical values that look like it."
+
+	| type |
+	type := aValue sfType.
+	type == #number ifTrue: [ ^ self textFromNumber: aValue ].
+	^ type == #logical
+		  ifTrue: [ aValue asString asUppercase ]
+		  ifFalse: [ aValue ]
+]
+
 { #category : 'computing' }
 SFLibreOfficeConventions >> valueOfMissingElse [
 	"An empty value, which does not count in MEDIAN and the like."
 
 	^ nil
+]
+
+{ #category : 'searching' }
+SFLibreOfficeConventions >> valueSoughtFor: aValue [
+	"An empty cell finds a formula with an empty text, and never a zero."
+
+	^ aValue ifNil: [ '' ]
 ]
 
 { #category : 'dates' }

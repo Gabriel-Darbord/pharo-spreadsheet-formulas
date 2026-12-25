@@ -60,12 +60,15 @@ SFEvaluation >> apply: aCharacter to: aValue [
 
 { #category : 'operators' }
 SFEvaluation >> arithmeticWith: first with: second do: aBlock [
-	"The first operand is made a number, with its error, before the second one."
+	"The first operand is made a number, with its error, before the second one, or the other way round."
 
 	| a b result |
+	self conventions convertsLastArgumentFirst ifTrue: [
+			b := self numberOrErrorFrom: second.
+			b isNumber ifFalse: [ ^ b ] ].
 	a := self numberOrErrorFrom: first.
 	a isNumber ifFalse: [ ^ a ].
-	b := self numberOrErrorFrom: second.
+	b ifNil: [ b := self numberOrErrorFrom: second ].
 	b isNumber ifFalse: [ ^ b ].
 	result := aBlock value: a value: b.
 	^ (result isNumber and: [ result isFinite not ])
@@ -155,7 +158,6 @@ SFEvaluation >> compute: anOperator with: first with: second isLast: isLast [
 
 { #category : 'operators' }
 SFEvaluation >> computeSingle: anOperator with: first with: second isLast: isLast [
-	"An error of the first operand comes before one of the second."
 
 	anOperator isAdditive ifTrue: [
 			^ self arithmeticWith: first with: second do: [ :a :b |
@@ -165,8 +167,7 @@ SFEvaluation >> computeSingle: anOperator with: first with: second isLast: isLas
 								   ifTrue: [ b negated ]
 								   ifFalse: [ b ])
 						  isLast: isLast ] ].
-	first sfType == #error ifTrue: [ ^ first ].
-	second sfType == #error ifTrue: [ ^ second ].
+	(self errorOf: first and: second) ifNotNil: [ :error | ^ error ].
 	first sfType == #function ifTrue: [ ^ first asError ].
 	second sfType == #function ifTrue: [ ^ second asError ].
 	^ self perform: anOperator selector with: first with: second
@@ -185,6 +186,15 @@ SFEvaluation >> divide: first by: second [
 			  b = 0.0
 				  ifTrue: [ SFError divisionByZero ]
 				  ifFalse: [ a / b ] ]
+]
+
+{ #category : 'operators' }
+SFEvaluation >> errorOf: first and: second [
+	"The error that wins, or nil. An error of the first operand comes before one of the second, or the other way round."
+
+	self conventions convertsLastArgumentFirst ifTrue: [ second sfType == #error ifTrue: [ ^ second ] ].
+	first sfType == #error ifTrue: [ ^ first ].
+	^ second sfType == #error ifTrue: [ second ]
 ]
 
 { #category : 'accessing' }

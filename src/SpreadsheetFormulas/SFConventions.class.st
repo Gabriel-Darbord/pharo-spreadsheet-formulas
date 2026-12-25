@@ -139,6 +139,31 @@ SFConventions >> compareText: aString with: anotherString [
 		  ifFalse: [ order ]
 ]
 
+{ #category : 'converting' }
+SFConventions >> convertAll: arguments with: aBlock [
+	"The values of the block, in the order of the arguments. The first argument that fails gives the error, or the last one."
+
+	| values |
+	self convertsLastArgumentFirst ifFalse: [ ^ arguments collect: aBlock ].
+	values := Array new: arguments size.
+	arguments size to: 1 by: -1 do: [ :index | values at: index put: (aBlock value: (arguments at: index)) ].
+	^ values
+]
+
+{ #category : 'converting' }
+SFConventions >> convertsLastArgumentFirst [
+	"Whether the error of the last argument wins, when several refer to cells with errors."
+
+	^ false
+]
+
+{ #category : 'converting' }
+SFConventions >> convertsTextsInLists [
+	"Whether SUM(""3"",1) and AND(""TRUE"",1) convert the text. If not, it is an error."
+
+	^ true
+]
+
 { #category : 'comparison' }
 SFConventions >> criterionOfRecords: aValue [
 	"A text without an operator finds the records that begin with it, in the criteria of a database function."
@@ -186,6 +211,20 @@ SFConventions >> emptyLike: aValue [
 	type == #text ifTrue: [ ^ '' ].
 	type == #logical ifTrue: [ ^ false ].
 	^ 0.0
+]
+
+{ #category : 'numbers' }
+SFConventions >> errorOfEmptyRank [
+	"What RANK gives when there are no numbers."
+
+	^ SFError notAvailable
+]
+
+{ #category : 'searching' }
+SFConventions >> errorOfTableInMatch [
+	"What MATCH gives when it gets several rows and several columns."
+
+	^ SFError notAvailable
 ]
 
 { #category : 'computing' }
@@ -287,6 +326,13 @@ SFConventions >> isZero: aNumber besides: anOperand [
 	^ aNumber ~= 0.0 and: [ aNumber abs < (anOperand abs * 1.0e-15) ]
 ]
 
+{ #category : 'computing' }
+SFConventions >> keepsReferences [
+	"Whether +A1 and IFERROR(A1,0) are still the reference to the cell, and not its value."
+
+	^ false
+]
+
 { #category : 'converting' }
 SFConventions >> logicalFromText: aString [
 	"The logical value that a text stands for, or nil."
@@ -334,7 +380,27 @@ SFConventions >> numberFromCriterion: aString [
 SFConventions >> numberFromText: aString [
 	"The number that a text stands for in a computation, or nil."
 
-	^ (SFTextNumberReader calendar: calendar) numberFrom: aString
+	^ self numberReader numberFrom: aString
+]
+
+{ #category : 'comparing' }
+SFConventions >> numberInPlaceOf: aValue [
+	"What takes the place of a logical value in a comparison."
+
+	^ aValue
+]
+
+{ #category : 'converting' }
+SFConventions >> numberReader [
+
+	^ SFTextNumberReader calendar: calendar
+]
+
+{ #category : 'searching' }
+SFConventions >> numbersFindTexts [
+	"Whether the number 3 as a criterion also finds the text of a 3."
+
+	^ true
 ]
 
 { #category : 'searching' }
@@ -352,13 +418,6 @@ SFConventions >> patternFrom: aString [
 	^ usesWildcards
 		  ifTrue: [ SFTextPattern wildcards: aString ]
 		  ifFalse: [ SFTextPattern literal: aString ]
-]
-
-{ #category : 'computing' }
-SFConventions >> plusKeepsReferences [
-	"Whether `+A1:A3` is still a reference."
-
-	^ false
 ]
 
 { #category : 'computing' }
@@ -422,6 +481,13 @@ SFConventions >> rankOf: aSymbol [
 ]
 
 { #category : 'computing' }
+SFConventions >> readsAlongColumns [
+	"Whether the values of an area come column by column. It decides which error of the area wins."
+
+	^ false
+]
+
+{ #category : 'computing' }
 SFConventions >> remainderOf: aNumber by: aDivisor [
 	"The sign is the one of the divisor."
 
@@ -441,6 +507,15 @@ SFConventions >> roundShare: aNumber toDigits: digits [
 	"What PERCENTRANK does with the digits that nobody asked for. Excel cuts them."
 
 	^ self truncate: aNumber toPlaces: digits
+]
+
+{ #category : 'computing' }
+SFConventions >> rows: rowCount columns: columnCount do: aBlock [
+	"Give each place of a table, in the order in which its values are read."
+
+	self readsAlongColumns ifTrue: [
+		^ 1 to: columnCount do: [ :column | 1 to: rowCount do: [ :row | aBlock value: row value: column ] ] ].
+	1 to: rowCount do: [ :row | 1 to: columnCount do: [ :column | aBlock value: row value: column ] ]
 ]
 
 { #category : 'dates' }
@@ -528,6 +603,14 @@ SFConventions >> textFromError: anError [
 ]
 
 { #category : 'converting' }
+SFConventions >> textFromLogical: aBoolean [
+
+	^ aBoolean
+		  ifTrue: [ 'TRUE' ]
+		  ifFalse: [ 'FALSE' ]
+]
+
+{ #category : 'converting' }
 SFConventions >> textFromNumber: aFloat [
 
 	^ (SFDecimal fromFloat: aFloat) generalString
@@ -537,6 +620,13 @@ SFConventions >> textFromNumber: aFloat [
 SFConventions >> truncate: aNumber toPlaces: places [
 
 	^ ((SFDecimal fromFloat: aNumber) truncatedToPlaces: places) asFloat
+]
+
+{ #category : 'converting' }
+SFConventions >> truthOfText: aString [
+	"What the text says as a condition, or nil."
+
+	^ self logicalFromText: aString
 ]
 
 { #category : 'comparing' }
@@ -572,11 +662,25 @@ SFConventions >> usesWildcards: aBoolean [
 	usesWildcards := aBoolean
 ]
 
+{ #category : 'searching' }
+SFConventions >> valueFoundByText: aValue [
+	"What MATCH and VLOOKUP compare with a text, when a cell has the value."
+
+	^ aValue
+]
+
 { #category : 'computing' }
 SFConventions >> valueOfMissingElse [
 	"What IF gives for each condition that is FALSE in an array, without a third argument."
 
 	^ false
+]
+
+{ #category : 'searching' }
+SFConventions >> valueSoughtFor: aValue [
+	"What MATCH and VLOOKUP search for. An empty cell is zero."
+
+	^ aValue ifNil: [ 0.0 ]
 ]
 
 { #category : 'dates' }

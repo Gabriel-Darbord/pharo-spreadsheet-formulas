@@ -36,27 +36,33 @@ SFCriterion >> isOrder: anInteger [
 ]
 
 { #category : 'private' }
-SFCriterion >> isSame: aValue [
+SFCriterion >> isSame: anObject [
 
-	| type |
-	operand ifNil: [ ^ aValue isNil ].
-	type := aValue sfType.
-	pattern ifNotNil: [ ^ type == #text and: [ conventions does: pattern match: aValue ] ].
-	type == #error ifTrue: [ ^ aValue = operand ].
-	type == operand sfType ifTrue: [ ^ conventions is: aValue equalTo: operand ].
-	operand = '' ifTrue: [ ^ aValue isNil ].
+	| value type |
+	operand ifNil: [ ^ anObject isNil ].
+	pattern ifNotNil: [
+			value := conventions valueFoundByText: anObject.
+			^ value sfType == #text and: [ conventions does: pattern match: value ] ].
+	value := conventions numberInPlaceOf: anObject.
+	type := value sfType.
+	type == #error ifTrue: [ ^ value = operand ].
+	type == operand sfType ifTrue: [ ^ conventions is: value equalTo: operand ].
+	operand = '' ifTrue: [ ^ value isNil ].
 	(type == #text and: [ operand isNumber ]) ifFalse: [ ^ false ].
-	(text isNotNil and: [ conventions matchesWholeCells not ]) ifTrue: [ ^ aValue includesSubstring: text ].
-	^ (conventions numberFromText: aValue) = operand
+	(text isNil and: [ conventions numbersFindTexts not ]) ifTrue: [ ^ false ].
+	(text isNotNil and: [ conventions matchesWholeCells not ]) ifTrue: [ ^ value includesSubstring: text ].
+	^ (conventions numberFromText: value) = operand
 ]
 
 { #category : 'testing' }
-SFCriterion >> matches: aValue [
+SFCriterion >> matches: anObject [
 
-	operator = '=' ifTrue: [ ^ self isSame: aValue ].
-	operator = '<>' ifTrue: [ ^ (self isSame: aValue) not ].
-	(operand isNil or: [ aValue sfType ~~ operand sfType or: [ aValue sfType == #error ] ]) ifTrue: [ ^ false ].
-	^ self isOrder: (conventions compare: aValue with: operand)
+	| value |
+	operator = '=' ifTrue: [ ^ self isSame: anObject ].
+	operator = '<>' ifTrue: [ ^ (self isSame: anObject) not ].
+	value := conventions numberInPlaceOf: anObject.
+	(operand isNil or: [ value sfType ~~ operand sfType or: [ value sfType == #error ] ]) ifTrue: [ ^ false ].
+	^ self isOrder: (conventions compare: value with: operand)
 ]
 
 { #category : 'testing' }
@@ -70,14 +76,14 @@ SFCriterion >> setValue: aValue conventions: someConventions [
 
 	conventions := someConventions.
 	operator := '='.
-	operand := aValue ifNil: [ 0.0 ].
+	operand := conventions numberInPlaceOf: (aValue ifNil: [ 0.0 ]).
 	operand isString ifFalse: [ ^ self ].
 	text := operand.
 	#( '<>' '<=' '>=' '=' '<' '>' ) detect: [ :each | text beginsWith: each ] ifFound: [ :found |
 			operator := found.
 			text := text allButFirst: found size.
 			text isEmpty ifTrue: [ ^ operand := conventions operandOfBareOperator: operator ] ].
-	operand := self valueFrom: text.
+	operand := conventions numberInPlaceOf: (self valueFrom: text).
 	((operand isString and: [ operand isNotEmpty ]) and: [ #( '=' '<>' ) includes: operator ]) ifTrue: [
 		pattern := conventions patternFrom: operand ]
 ]

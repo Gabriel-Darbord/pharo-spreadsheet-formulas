@@ -71,6 +71,13 @@ SFArgument >> setNode: aNode evaluation: anEvaluation [
 	evaluation := anEvaluation
 ]
 
+{ #category : 'accessing' }
+SFArgument >> sfType [
+	"The type of an argument that is left out."
+
+	^ #missing
+]
+
 { #category : 'evaluating' }
 SFArgument >> value [
 	"Compute me: a single value, an array or a reference. An error is a value too."

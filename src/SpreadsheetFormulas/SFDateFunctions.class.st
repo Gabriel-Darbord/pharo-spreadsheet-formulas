@@ -212,7 +212,7 @@ SFDateFunctions >> now [
 { #category : 'functions' }
 SFDateFunctions >> numberFromDate: text [
 
-	^ ((SFTextNumberReader calendar: self calendar) dateAndTimeFrom: text trimBoth) ifNil: [ self failValue ]
+	^ (self conventions numberReader dateAndTimeFrom: text trimBoth) ifNil: [ self failValue ]
 ]
 
 { #category : 'functions' }

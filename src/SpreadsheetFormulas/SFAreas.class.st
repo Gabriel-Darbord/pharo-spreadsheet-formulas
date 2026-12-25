@@ -39,6 +39,13 @@ SFAreas >> demand [
 	areas do: [ :area | area demand ]
 ]
 
+{ #category : 'accessing' }
+SFAreas >> errorFor: conventions [
+
+	areas do: [ :area | (area errorFor: conventions) ifNotNil: [ :error | ^ error ] ].
+	^ nil
+]
+
 { #category : 'testing' }
 SFAreas >> isSingleCell [
 

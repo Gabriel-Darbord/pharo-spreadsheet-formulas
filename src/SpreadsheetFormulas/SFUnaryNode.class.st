@@ -93,7 +93,7 @@ SFUnaryNode >> valueIn: anEvaluation [
 	value := operand valueIn: anEvaluation.
 	operator = $@ ifTrue: [ ^ anEvaluation singleValueOf: value ].
 	operator = $# ifTrue: [ ^ anEvaluation spillAreaOf: value ].
-	(operator = $+ and: [ anEvaluation conventions plusKeepsReferences ]) ifTrue: [ ^ value ].
+	(operator = $+ and: [ anEvaluation conventions keepsReferences ]) ifTrue: [ ^ value ].
 	^ anEvaluation apply: operator to: (value sfOperandIn: anEvaluation)
 ]
 

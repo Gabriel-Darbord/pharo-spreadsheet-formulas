@@ -2,7 +2,8 @@
 I say how to load the library. The groups are:
 
 - `Core`: the library, which needs nothing else;
-- `Tests`: the library and its tests.
+- `Tests`: the library and its tests;
+- `Conformance`: the library and the comparisons with LibreOffice and Apache POI. They need data that the scripts of the repository fetch, see `docs/checks.md`.
 
 `default` is `Core`.
 "
@@ -20,9 +21,11 @@ BaselineOfSpreadsheetFormulas >> baseline: spec [
 	spec for: #common do: [
 			spec
 				package: 'SpreadsheetFormulas';
-				package: 'SpreadsheetFormulas-Tests' with: [ spec requires: 'SpreadsheetFormulas' ].
+				package: 'SpreadsheetFormulas-Conformance' with: [ spec requires: 'SpreadsheetFormulas' ];
+				package: 'SpreadsheetFormulas-Tests' with: [ spec requires: #( 'SpreadsheetFormulas' 'SpreadsheetFormulas-Conformance' ) ].
 			spec
 				group: 'Core' with: #( 'SpreadsheetFormulas' );
-				group: 'Tests' with: #( 'Core' 'SpreadsheetFormulas-Tests' );
+				group: 'Conformance' with: #( 'Core' 'SpreadsheetFormulas-Conformance' );
+				group: 'Tests' with: #( 'Conformance' 'SpreadsheetFormulas-Tests' );
 				group: 'default' with: #( 'Core' ) ]
 ]

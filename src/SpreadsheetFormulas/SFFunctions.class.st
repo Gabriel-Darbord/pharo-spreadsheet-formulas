@@ -187,3 +187,10 @@ SFFunctions >> setEvaluation: anEvaluation [
 
 	evaluation := anEvaluation
 ]
+
+{ #category : 'errors' }
+SFFunctions >> stopAtErrorsOf: arguments [
+	"An error that is an argument itself, and is not in a cell, comes before the errors in cells."
+
+	arguments do: [ :argument | argument sfType == #error ifTrue: [ argument signal ] ]
+]

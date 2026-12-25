@@ -271,11 +271,12 @@ SFLookupFunctions >> indexOf: aValue in: aMatrix match: matchMode search: search
 SFLookupFunctions >> indexOf: aValue in: aVector sorted: isSorted [
 	"The place of a value, #N/A when there is none."
 
-	| index vector |
+	| sought index vector |
+	sought := self conventions valueSoughtFor: aValue.
 	vector := SFVector on: aVector conventions: self conventions.
 	index := isSorted
-		         ifTrue: [ vector lastIndexUpTo: (aValue ifNil: [ 0.0 ]) ]
-		         ifFalse: [ vector indexFinding: (aValue ifNil: [ 0.0 ]) ].
+		         ifTrue: [ vector lastIndexUpTo: sought ]
+		         ifFalse: [ vector indexFinding: sought ].
 	index = 0 ifTrue: [ self failNotAvailable ].
 	^ index
 ]
@@ -353,9 +354,9 @@ SFLookupFunctions >> position: value in: vector kind: kind [
 
 	<formula: 'MATCH(value:value, vector:matrix, kind:number=1)'>
 	| index |
-	vector isVector ifFalse: [ self failNotAvailable ].
+	vector isVector ifFalse: [ self conventions errorOfTableInMatch signal ].
 	kind >= 0.0 ifTrue: [ ^ self indexOf: value in: vector sorted: kind > 0.0 ].
-	index := (SFVector on: vector conventions: self conventions) lastIndexDownTo: (value ifNil: [ 0.0 ]).
+	index := (SFVector on: vector conventions: self conventions) lastIndexDownTo: (self conventions valueSoughtFor: value).
 	index = 0 ifTrue: [ self failNotAvailable ].
 	^ index
 ]

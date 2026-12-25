@@ -69,7 +69,9 @@ SFFunction >> argumentsFrom: rawValues in: anEvaluation [
 
 	| fixed |
 	fixed := parameters size - groupSize.
-	^ parameters withIndexCollect: [ :parameter :index |
+	^ anEvaluation conventions convertAll: (1 to: parameters size) with: [ :index |
+			  | parameter |
+			  parameter := parameters at: index.
 			  index <= fixed
 				  ifTrue: [
 						  index <= rawValues size
@@ -285,13 +287,17 @@ SFFunction >> valueWithArguments: values in: anEvaluation [
 SFFunction >> valueWithNodes: nodes in: anEvaluation [
 	"My value for arguments that are not computed yet."
 
+	| stopsAtOnce rawValues |
 	(self accepts: nodes size) ifFalse: [ ^ self countError ].
-	^ self
-		  valueWithRaw: (Array
-				   new: nodes size
-				   streamContents: [ :stream |
-				   nodes withIndexDo: [ :node :index | stream nextPut: ((self parameterAt: index) rawValueOf: node in: anEvaluation) ] ])
-		  in: anEvaluation
+	stopsAtOnce := anEvaluation conventions convertsLastArgumentFirst.
+	rawValues := nodes withIndexCollect: [ :node :index |
+			             | parameter value |
+			             parameter := self parameterAt: index.
+			             value := parameter rawValueOf: node in: anEvaluation.
+			             (stopsAtOnce and: [ parameter stopsAtErrors and: [ value sfType == #error and: [ node canBeReference not ] ] ])
+				             ifTrue: [ "An error that is not in a cell stops the formula at once." ^ value ].
+			             value ].
+	^ self valueWithRaw: rawValues in: anEvaluation
 ]
 
 { #category : 'private' }

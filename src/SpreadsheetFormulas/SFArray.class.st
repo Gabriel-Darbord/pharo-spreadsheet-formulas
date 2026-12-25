@@ -140,6 +140,20 @@ SFArray >> contents [
 ]
 
 { #category : 'accessing' }
+SFArray >> errorFor: conventions [
+	"The error that wins when several of my values are one."
+
+	conventions
+		rows: rows
+		columns: columns
+		do: [ :row :column |
+				| value |
+				value := self atRow: row column: column.
+				value sfType == #error ifTrue: [ ^ value ] ].
+	^ nil
+]
+
+{ #category : 'accessing' }
 SFArray >> firstRow: row column: column rows: rowCount columns: columnCount [
 	"The part that begins at a place."
 

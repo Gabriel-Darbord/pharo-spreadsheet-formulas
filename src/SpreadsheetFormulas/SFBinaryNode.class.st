@@ -107,6 +107,9 @@ SFBinaryNode >> valueIn: anEvaluation isLast: isLast [
 	first := left valueIn: anEvaluation.
 	second := right valueIn: anEvaluation.
 	operator makesReferences ifTrue: [ ^ anEvaluation perform: operator selector with: first with: second ].
+	anEvaluation conventions convertsLastArgumentFirst ifTrue: [ "An error that is not in a cell stops the formula at once."
+			first sfType == #error ifTrue: [ ^ first ].
+			second sfType == #error ifTrue: [ ^ second ] ].
 	^ anEvaluation
 		  compute: operator
 		  with: (first sfOperandIn: anEvaluation)

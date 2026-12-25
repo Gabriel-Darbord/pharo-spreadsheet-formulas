@@ -87,6 +87,8 @@ SFParameter >> addNumbersOf: aValue to: numbers in: anEvaluation [
 	| type_ logicals |
 	aValue == SFArgument missing ifTrue: [ ^ numbers add: 0.0 ].
 	type_ := aValue sfType.
+	(type_ == #text and: [ anEvaluation conventions convertsTextsInLists not ]) ifTrue: [
+		^ SFError value signal: 'the function takes no text here' ].
 	(type_ == #reference or: [ type_ == #array ]) ifFalse: [ ^ numbers add: (self numberFrom: aValue in: anEvaluation) ].
 	logicals := anEvaluation conventions logicalsAreNumbers.
 	aValue valuesDo: [ :value |
@@ -95,7 +97,7 @@ SFParameter >> addNumbersOf: aValue to: numbers in: anEvaluation [
 			valueType == #number
 				ifTrue: [ numbers add: value ]
 				ifFalse: [
-						valueType == #error ifTrue: [ value signal ].
+						valueType == #error ifTrue: [ (aValue errorFor: anEvaluation conventions) signal ].
 						(logicals and: [ valueType == #logical ]) ifTrue: [
 								numbers add: (value
 										 ifTrue: [ 1.0 ]
@@ -146,14 +148,13 @@ SFParameter >> beRepeated [
 SFParameter >> collect: someValues in: anEvaluation [
 	"What the function gets for all my arguments, when I am repeated."
 
-	| collected |
-	self isCollected ifFalse: [ ^ someValues collect: [ :value | self convert: value in: anEvaluation ] ].
-	collected := OrderedCollection new.
-	someValues do: [ :value |
-			type == #numbers
-				ifTrue: [ self addNumbersOf: value to: collected in: anEvaluation ]
-				ifFalse: [ self addValuesOf: value to: collected in: anEvaluation ] ].
-	^ collected
+	| parts all |
+	parts := anEvaluation conventions convertAll: someValues with: [ :value | self convert: value in: anEvaluation ].
+	self isCollected ifFalse: [ ^ parts ].
+	parts size = 1 ifTrue: [ ^ parts first ].
+	all := OrderedCollection new.
+	parts do: [ :each | all addAll: each ].
+	^ all
 ]
 
 { #category : 'converting' }
@@ -349,6 +350,13 @@ SFParameter >> setName: aString type: aSymbol [
 	isOptional := false.
 	isRepeated := false.
 	takesDefaultWhenEmpty := false
+]
+
+{ #category : 'testing' }
+SFParameter >> stopsAtErrors [
+	"Whether an error in my argument is the value of the function."
+
+	^ (#( #any #raw #lazy #operand #reference #function #values ) includes: type) not
 ]
 
 { #category : 'private - converting' }

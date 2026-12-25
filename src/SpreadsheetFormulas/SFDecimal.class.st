@@ -45,6 +45,21 @@ SFDecimal class >> fromFloat: aFloat digits: count [
 ]
 
 { #category : 'instance creation' }
+SFDecimal class >> fromShortestTextOf: aFloat [
+	"Round the shortest text that stands for the float to 15 digits, halves away from zero. `fromFloat:` rounds the exact value, so the last digit can differ."
+
+	| parts whole fraction decimal |
+	aFloat = 0.0 ifTrue: [ ^ self negative: false digits: 0 exponent: 0 ].
+	parts := $e split: aFloat abs printString.
+	whole := parts first copyUpTo: $..
+	fraction := parts first copyAfter: $..
+	decimal := self negative: aFloat < 0.0 digits: (whole , fraction) asInteger exponent: (parts size = 1
+			            ifTrue: [ 0 ]
+			            ifFalse: [ parts second asInteger ]) - fraction size.
+	^ decimal roundedToPlaces: 15 - decimal integerDigitCount
+]
+
+{ #category : 'instance creation' }
 SFDecimal class >> negative: aBoolean digits: anInteger exponent: anExponent [
 
 	^ self new setNegative: aBoolean digits: anInteger exponent: anExponent
@@ -185,6 +200,13 @@ SFDecimal >> scaledBy: power [
 { #category : 'printing' }
 SFDecimal >> scientificString [
 
+	^ self scientificStringWithDigits: 2
+]
+
+{ #category : 'printing' }
+SFDecimal >> scientificStringWithDigits: count [
+	"With at least so many digits in the power."
+
 	| written power |
 	written := digits printString.
 	power := written size + exponent - 1.
@@ -199,7 +221,7 @@ SFDecimal >> scientificString [
 				  nextPut: (power < 0
 						   ifTrue: [ $- ]
 						   ifFalse: [ $+ ]).
-			  stream << (power abs printPaddedWith: $0 to: 2) ]
+			  stream << (power abs printPaddedWith: $0 to: count) ]
 ]
 
 { #category : 'initialization' }
@@ -217,6 +239,18 @@ SFDecimal >> shiftedToPlaces: places rounding: aBlock [
 	shift := places negated - exponent.
 	shift <= 0 ifTrue: [ ^ self ].
 	^ self class negative: isNegative digits: (aBlock value: digits value: (10 raisedTo: shift)) exponent: places negated
+]
+
+{ #category : 'printing' }
+SFDecimal >> textWithLongPower [
+	"The text of a number as LibreOffice writes it: `1E+020`."
+
+	| short |
+	short := self withoutTrailingZeros.
+	short digits = 0 ifTrue: [ ^ '0' ].
+	^ (short integerDigitCount between: -13 and: 16)
+		  ifTrue: [ short plainString ]
+		  ifFalse: [ short scientificStringWithDigits: 3 ]
 ]
 
 { #category : 'rounding' }

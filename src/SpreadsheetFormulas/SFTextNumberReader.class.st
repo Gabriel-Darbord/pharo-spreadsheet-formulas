@@ -123,15 +123,14 @@ SFTextNumberReader >> groupedDigits [
 
 { #category : 'private' }
 SFTextNumberReader >> indexOfTime [
-	"The index of the token with the hours, or nil when there is no time."
+	"The index of the token with the hours, or nil when there is no time. An hour alone is `4PM`, `4 PM` or `4 P`, but not `4P`."
 
 	| colon |
 	colon := tokens indexOf: ':'.
 	colon > 1 ifTrue: [ ^ colon - 1 ].
 	(tokens size >= 2 and: [ self isHalfOfDay: tokens last ]) ifFalse: [ ^ nil ].
-	^ (tokens at: tokens size - 1) = ' '
-		  ifTrue: [ tokens size - 2 ]
-		  ifFalse: [ tokens size - 1 ]
+	(tokens at: tokens size - 1) = ' ' ifTrue: [ ^ tokens size - 2 ].
+	^ tokens last size = 2 ifTrue: [ tokens size - 1 ]
 ]
 
 { #category : 'private' }

@@ -47,7 +47,7 @@ Boolean >> sfScalarIn: anEvaluation [
 { #category : '*SpreadsheetFormulas' }
 Boolean >> sfTextIn: anEvaluation [
 
-	^ self ifTrue: [ 'TRUE' ] ifFalse: [ 'FALSE' ]
+	^ anEvaluation conventions textFromLogical: self
 ]
 
 { #category : '*SpreadsheetFormulas' }

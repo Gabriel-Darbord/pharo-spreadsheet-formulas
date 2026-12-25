@@ -17,8 +17,7 @@ String >> sfCellValueWith: someConventions [
 { #category : '*SpreadsheetFormulas' }
 String >> sfLogicalIn: anEvaluation [
 
-	^ (anEvaluation conventions logicalFromText: self) ifNil: [
-		  SFError value signal: self printString , ' is neither TRUE nor FALSE' ]
+	^ (anEvaluation conventions truthOfText: self) ifNil: [ SFError value signal: self printString , ' is neither TRUE nor FALSE' ]
 ]
 
 { #category : '*SpreadsheetFormulas' }

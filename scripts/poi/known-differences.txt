@@ -1,0 +1,71 @@
+# Excel did not save this workbook. The column next to the value has what Excel gives, and this library gives the same.
+spreadsheet/MatchFunctionTestCaseData Match!B22
+spreadsheet/MatchFunctionTestCaseData Match!B23
+spreadsheet/MatchFunctionTestCaseData Match!B24
+spreadsheet/MatchFunctionTestCaseData Match!B25
+spreadsheet/MatchFunctionTestCaseData Match!B26
+spreadsheet/MatchFunctionTestCaseData Match!B27
+spreadsheet/MatchFunctionTestCaseData Match!B30
+spreadsheet/MatchFunctionTestCaseData Match!B31
+spreadsheet/MatchFunctionTestCaseData Match!B32
+spreadsheet/MatchFunctionTestCaseData Match!B33
+spreadsheet/MatchFunctionTestCaseData Match!B34
+spreadsheet/MatchFunctionTestCaseData Match!B35
+spreadsheet/MatchFunctionTestCaseData Match!B36
+spreadsheet/MatchFunctionTestCaseData Match!B40
+spreadsheet/MatchFunctionTestCaseData Match!B41
+spreadsheet/MatchFunctionTestCaseData Match!B42
+spreadsheet/MatchFunctionTestCaseData Match!B43
+spreadsheet/MatchFunctionTestCaseData Match!B44
+spreadsheet/MatchFunctionTestCaseData Match!B48
+spreadsheet/MatchFunctionTestCaseData Match!B49
+spreadsheet/MatchFunctionTestCaseData Match!B50
+spreadsheet/MatchFunctionTestCaseData Match!B51
+spreadsheet/MatchFunctionTestCaseData Match!B52
+spreadsheet/MatchFunctionTestCaseData Match!B53
+
+# The value is 0 but for the rounding: it is the net present value at the rate that IRR finds. Excel stops its search a little earlier.
+spreadsheet/IrrNpvTestCaseData IRR-NPV!C10
+spreadsheet/IrrNpvTestCaseData IRR-NPV!C11
+spreadsheet/IrrNpvTestCaseData IRR-NPV!C12
+spreadsheet/IrrNpvTestCaseData IRR-NPV!C13
+spreadsheet/IrrNpvTestCaseData IRR-NPV!C14
+spreadsheet/IrrNpvTestCaseData IRR-NPV!C15
+spreadsheet/IrrNpvTestCaseData IRR-NPV!C16
+spreadsheet/IrrNpvTestCaseData IRR-NPV!C17
+spreadsheet/IrrNpvTestCaseData IRR-NPV!C18
+
+# An Excel in another language computed the value: it reads and writes numbers, money and logical values in another way.
+spreadsheet/FormulaEvalTestData EverythingTests!D436
+spreadsheet/FormulaEvalTestData EverythingTests!E436
+spreadsheet/FormulaEvalTestData EverythingTests!F436
+spreadsheet/FormulaEvalTestData EverythingTests!G436
+spreadsheet/FormulaEvalTestData EverythingTests!H436
+spreadsheet/FormulaEvalTestData EverythingTests!J436
+spreadsheet/FormulaEvalTestData EverythingTests!K436
+spreadsheet/FormulaEvalTestData EverythingTests!L436
+spreadsheet/FormulaEvalTestData EverythingTests!E1484
+spreadsheet/57003-FixedFunctionTestCaseData Code!B6
+spreadsheet/57003-FixedFunctionTestCaseData Code!B14
+spreadsheet/57003-FixedFunctionTestCaseData Code!B15
+spreadsheet/57003-FixedFunctionTestCaseData Code!B20
+spreadsheet/LookupFunctionsTestCaseData VL-oddArgs!B15
+spreadsheet/LookupFunctionsTestCaseData VL-oddArgs!B25
+spreadsheet/LookupFunctionsTestCaseData VL-oddArgs!B26
+
+# The array formula and a cell that it reads need each other. Excel stops at the text in the first operand.
+spreadsheet/TwoOperandNumericFunctionTestCaseData TwoArgNumericFunctions!B9
+spreadsheet/TwoOperandNumericFunctionTestCaseData TwoArgNumericFunctions!B11
+spreadsheet/TwoOperandNumericFunctionTestCaseData TwoArgNumericFunctions!B16
+
+# The last digits differ.
+spreadsheet/FormulaEvalTestData FinanceLibTests!H20
+
+# Newer versions of Excel write quotes around the name, as the documentation shows.
+spreadsheet/FormulaEvalTestData EverythingTests!F128
+
+# The documentation of Excel says that this type gives #NUM!.
+spreadsheet/FormulaEvalTestData EverythingTests!I1524
+
+# An empty cell does not count, as in the other functions of statistics.
+spreadsheet/FormulaEvalTestData EverythingTests!M968

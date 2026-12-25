@@ -131,18 +131,43 @@ SFLogicFunctions >> isNumberAsText: aValue [
 	^ aValue sfType == #text and: [ (self conventions logicalFromText: aValue) isNil and: [ (self conventions numberFromText: aValue) isNotNil ] ]
 ]
 
-{ #category : 'functions' }
-SFLogicFunctions >> logicalsOf: values [
-	"The logical values among the arguments. In cells, texts do not count. A text in the formula must be TRUE or FALSE, but the text of a number does not count either."
+{ #category : 'private' }
+SFLogicFunctions >> logicalsAmong: values refusingTexts: aBoolean [
 
 	| logicals |
 	logicals := OrderedCollection new.
-	values do: [ :value |
-			| type |
-			type := value sfType.
-			(type == #reference or: [ type == #array ])
-				ifTrue: [ value valuesDo: [ :each | each sfType == #text ifFalse: [ logicals add: (each sfLogicalIn: evaluation) ] ] ]
-				ifFalse: [ (self isNumberAsText: value) ifFalse: [ logicals add: (value sfLogicalIn: evaluation) ] ] ].
+	values valuesDo: [ :each |
+			each sfType == #error ifTrue: [ (values errorFor: self conventions) signal ].
+			each sfType == #text
+				ifFalse: [ logicals add: (each sfLogicalIn: evaluation) ]
+				ifTrue: [ aBoolean ifTrue: [ self failValue: 'the function takes no text here' ] ] ].
+	^ logicals
+]
+
+{ #category : 'private' }
+SFLogicFunctions >> logicalsIn: aValue [
+	"In cells, texts do not count. A text in the formula must be TRUE or FALSE, but the text of a number does not count either."
+
+	| type refusesTexts |
+	type := aValue sfType.
+	refusesTexts := self conventions convertsTextsInLists not.
+	type == #reference ifTrue: [ ^ self logicalsAmong: aValue refusingTexts: false ].
+	type == #array ifTrue: [ ^ self logicalsAmong: aValue refusingTexts: refusesTexts ].
+	type == #text ifFalse: [ ^ { (aValue sfLogicalIn: evaluation) } ].
+	refusesTexts ifTrue: [ ^ self failValue: 'the function takes no text here' ].
+	^ (self isNumberAsText: aValue)
+		  ifTrue: [ #(  ) ]
+		  ifFalse: [ { (aValue sfLogicalIn: evaluation) } ]
+]
+
+{ #category : 'private' }
+SFLogicFunctions >> logicalsOf: values [
+	"The logical values among the arguments."
+
+	| logicals |
+	self stopAtErrorsOf: values.
+	logicals := OrderedCollection new.
+	(self conventions convertAll: values with: [ :value | self logicalsIn: value ]) do: [ :each | logicals addAll: each ].
 	logicals isEmpty ifTrue: [ self failValue: 'there is no logical value' ].
 	^ logicals
 ]
@@ -178,8 +203,9 @@ SFLogicFunctions >> replace: value by: other when: aBlock [
 						  (aBlock value: one)
 							  ifTrue: [ two ]
 							  ifFalse: [ one ] ] ].
-	^ (aBlock value: found)
-		  ifTrue: [ self branch: other ]
+	(aBlock value: found) ifTrue: [ ^ self branch: other ].
+	^ (self conventions keepsReferences and: [ value isMissing not ])
+		  ifTrue: [ value value ]
 		  ifFalse: [ found ]
 ]
 

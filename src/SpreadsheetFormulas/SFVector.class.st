@@ -15,7 +15,8 @@ Class {
 	#instVars : [
 		'values',
 		'size',
-		'conventions'
+		'conventions',
+		'hasCells'
 	],
 	#category : 'SpreadsheetFormulas-Computing',
 	#package : 'SpreadsheetFormulas',
@@ -48,16 +49,17 @@ SFVector >> firstEqualBefore: anIndex to: aValue [
 SFVector >> indexFinding: aValue [
 	"The first index with an equal value, where a text can have wildcards. 0 when there is none."
 
-	aValue isString ifTrue: [
-			| pattern |
-			pattern := conventions patternFrom: aValue.
-			((pattern isText: aValue) not or: [ conventions matchesWholeCells not ]) ifTrue: [
-					^ self
-						  indexMatching: pattern
-						  from: 1
-						  to: size
-						  by: 1 ] ].
-	^ self indexOf: aValue
+	| pattern |
+	aValue isString ifFalse: [ ^ self indexOf: aValue ].
+	pattern := conventions patternFrom: aValue.
+	^ ((pattern isText: aValue) and: [ conventions matchesWholeCells ])
+		  ifTrue: [ self indexOf: aValue ]
+		  ifFalse: [
+				  self
+					  indexMatching: pattern
+					  from: 1
+					  to: size
+					  by: 1 ]
 ]
 
 { #category : 'searching' }
@@ -66,7 +68,7 @@ SFVector >> indexMatching: aPattern from: start to: stop by: step [
 
 	start to: stop by: step do: [ :index |
 			| value |
-			value := values at: index.
+			value := self textOrValueAt: index.
 			(value isString and: [ conventions does: aPattern match: value ]) ifTrue: [ ^ index ] ].
 	^ 0
 ]
@@ -104,7 +106,9 @@ SFVector >> indexOf: aValue from: start to: stop by: step [
 
 	start to: stop by: step do: [ :index |
 			| value |
-			value := values at: index.
+			value := aValue isString
+				         ifTrue: [ self textOrValueAt: index ]
+				         ifFalse: [ values at: index ].
 			(aValue isNil
 				 ifTrue: [ value isNil or: [ value = '' ] ]
 				 ifFalse: [ (self is: value like: aValue) and: [ conventions is: value equalTo: aValue ] ]) ifTrue: [ ^ index ] ].
@@ -174,6 +178,7 @@ SFVector >> setValues: aMatrix conventions: someConventions [
 
 	values := aMatrix.
 	conventions := someConventions.
+	hasCells := aMatrix sfType == #reference.
 	size := aMatrix rows = 1
 		        ifTrue: [ aMatrix usedColumns ]
 		        ifFalse: [ aMatrix usedRows ]
@@ -184,4 +189,15 @@ SFVector >> size [
 	"The number of values down to the last one that is not empty."
 
 	^ size
+]
+
+{ #category : 'searching' }
+SFVector >> textOrValueAt: index [
+	"What a text is compared with."
+
+	| value |
+	value := values at: index.
+	^ hasCells
+		  ifTrue: [ conventions valueFoundByText: value ]
+		  ifFalse: [ value ]
 ]

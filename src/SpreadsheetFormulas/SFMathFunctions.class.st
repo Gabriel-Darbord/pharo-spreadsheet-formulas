@@ -25,19 +25,19 @@ SFMathFunctions >> absolute: number [
 	^ number abs
 ]
 
-{ #category : 'functions' }
+{ #category : 'private' }
 SFMathFunctions >> addCellsOf: anArea to: values skipping: skipped [
 
-	| sheet cells skipsSubtotals |
+	| sheet skipsSubtotals rows |
 	sheet := anArea sheet.
-	cells := sheet cells.
 	skipsSubtotals := skipped includes: #subtotals.
-	anArea top to: (anArea bottom min: sheet rowCount) do: [ :row |
-			(((skipped includes: #filtered) and: [ cells isRowFiltered: row ]) or: [
-				 (skipped includes: #hidden) and: [ (cells isRowHidden: row) or: [ cells isRowFiltered: row ] ] ]) ifFalse: [
-					anArea left to: (anArea right min: sheet columnCount) do: [ :column |
-							(skipsSubtotals and: [ self isSubtotalAtRow: row column: column in: sheet ]) ifFalse: [
-								(sheet valueAtRow: row column: column) ifNotNil: [ :value | values add: value ] ] ] ] ]
+	rows := (anArea top to: (anArea bottom min: sheet rowCount)) reject: [ :row | self isRow: row of: sheet cells skippedBy: skipped ].
+	self conventions rows: rows size columns: (anArea right min: sheet columnCount) - anArea left + 1 do: [ :rowIndex :columnIndex |
+			| row column |
+			row := rows at: rowIndex.
+			column := anArea left + columnIndex - 1.
+			(skipsSubtotals and: [ self isSubtotalAtRow: row column: column in: sheet ]) ifFalse: [
+				(sheet valueAtRow: row column: column) ifNotNil: [ :value | values add: value ] ] ]
 ]
 
 { #category : 'functions' }
@@ -419,6 +419,13 @@ SFMathFunctions >> inverseHyperbolicTangent: number [
 	<formula: 'ATANH(number:number)'>
 	number abs >= 1.0 ifTrue: [ self failNumber ].
 	^ number sign * (self logarithmOfOnePlus: 2.0 * number abs / (1.0 - number abs)) / 2.0
+]
+
+{ #category : 'private' }
+SFMathFunctions >> isRow: row of: cells skippedBy: skipped [
+
+	(skipped includes: #hidden) ifTrue: [ ^ (cells isRowHidden: row) or: [ cells isRowFiltered: row ] ].
+	^ (skipped includes: #filtered) and: [ cells isRowFiltered: row ]
 ]
 
 { #category : 'functions' }
@@ -895,12 +902,14 @@ SFMathFunctions >> sumOfProducts: matrices [
 	(matrices allSatisfy: [ :each | each rows = rows and: [ each columns = columns ] ]) ifFalse: [
 		self failValue: 'the arrays have different sizes' ].
 	products := OrderedCollection new.
-	1 to: (matrices inject: rows into: [ :least :each | least min: each usedRows ]) do: [ :row |
-			1 to: columns do: [ :column |
-					| product |
-					product := 1.0.
-					matrices do: [ :each | product := product * (self factorFrom: (each atRow: row column: column)) ].
-					products add: product ] ].
+	self conventions
+		rows: (matrices inject: rows into: [ :least :each | least min: each usedRows ])
+		columns: columns
+		do: [ :row :column |
+				| product |
+				product := 1.0.
+				matrices do: [ :each | product := product * (self factorFrom: (each atRow: row column: column)) ].
+				products add: product ].
 	^ self conventions sumOf: products
 ]
 
