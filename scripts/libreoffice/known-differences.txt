@@ -1,0 +1,565 @@
+# The cell says whether the other tests of the file pass.
+fods/reference_operators Sheet1!B3
+fods/reference_operators Sheet1!B8
+spreadsheet/hstack Sheet1!B3
+spreadsheet/hstack Sheet1!B8
+spreadsheet/let Sheet1!B3
+spreadsheet/let Sheet1!B8
+spreadsheet/vstack Sheet1!B3
+spreadsheet/vstack Sheet1!B8
+
+# LET needs pairs of a name and a value, and then a formula. LibreOffice accepts less.
+spreadsheet/let Sheet2!A55
+spreadsheet/let Sheet2!A71
+spreadsheet/let Sheet2!I55
+
+# The number is 0 but for the rounding, so its sign and its angle have no meaning.
+array/fourier Sheet2!H45
+array/fourier Sheet2!J45
+array/fourier Sheet3!D20
+array/fourier Sheet3!L20
+array/fourier Sheet3!L21
+array/fourier Sheet3!L22
+array/fourier Sheet3!L30
+array/fourier Sheet3!L76
+array/fourier Sheet3!L77
+
+# The cell adds differences in the last digits.
+statistical/KahanSum Sheet2!S103
+statistical/KahanSum Sheet2!S106
+
+# LibreOffice sorts the values. This library gives them in the order in which they come.
+statistical/mode.mult Sheet2!A17
+statistical/mode.mult Sheet2!A18
+statistical/mode.mult Sheet2!A19
+
+# The cell compares all digits of two numbers, and the last ones differ.
+fods/reference_operators Sheet2!C83
+fods/reference_operators Sheet2!C84
+
+# Excel does not take several areas here.
+fods/reference_operators Sheet2!A70
+fods/reference_operators Sheet2!A72
+fods/reference_operators Sheet2!A74
+fods/reference_operators Sheet2!A78
+fods/reference_operators Sheet2!C70
+fods/reference_operators Sheet2!C72
+fods/reference_operators Sheet2!C74
+fods/reference_operators Sheet2!C78
+
+# LibreOffice computes this function with an approximation that has fewer right digits. The values of this library were compared with a computation of 50 digits.
+addin/besselk Sheet2!A2
+addin/besselk Sheet2!A3
+addin/besselk Sheet2!A4
+addin/besselk Sheet2!A5
+addin/besselk Sheet2!A6
+addin/besselk Sheet2!A7
+addin/besselk Sheet2!A28
+addin/besselk Sheet2!A29
+addin/besselk Sheet2!A30
+addin/besselk Sheet2!A31
+addin/besselk Sheet2!A32
+addin/besselk Sheet2!A33
+addin/besselk Sheet2!A35
+addin/besselk Sheet2!A36
+addin/besselk Sheet2!A37
+addin/besselk Sheet2!A52
+addin/besselk Sheet2!A53
+addin/besselk Sheet2!A54
+addin/besselk Sheet2!A55
+addin/besselk Sheet2!A56
+addin/besselk Sheet2!A57
+addin/besselk Sheet2!A58
+addin/besselk Sheet2!A59
+addin/besselk Sheet2!A60
+addin/besselk Sheet2!A61
+addin/besselk Sheet2!A76
+addin/besselk Sheet2!A77
+addin/besselk Sheet2!A78
+addin/besselk Sheet2!A79
+addin/besselk Sheet2!A80
+addin/besselk Sheet2!A81
+addin/besselk Sheet2!A82
+addin/besselk Sheet2!A83
+addin/besselk Sheet2!A84
+addin/besselk Sheet2!A85
+addin/besselk Sheet2!A100
+addin/besselk Sheet2!A101
+addin/besselk Sheet2!A102
+addin/besselk Sheet2!A103
+addin/besselk Sheet2!A104
+addin/besselk Sheet2!A105
+addin/besselk Sheet2!A106
+addin/besselk Sheet2!A107
+addin/besselk Sheet2!A108
+addin/besselk Sheet2!A109
+addin/besselk Sheet2!A124
+addin/besselk Sheet2!A125
+addin/besselk Sheet2!A126
+addin/besselk Sheet2!A127
+addin/besselk Sheet2!A128
+addin/besselk Sheet2!A129
+addin/besselk Sheet2!A130
+addin/besselk Sheet2!A131
+addin/besselk Sheet2!A132
+addin/besselk Sheet2!A133
+addin/besselk Sheet2!A148
+addin/besselk Sheet2!A149
+addin/besselk Sheet2!A150
+addin/besselk Sheet2!A151
+addin/besselk Sheet2!A152
+addin/besselk Sheet2!A153
+addin/besselk Sheet2!A154
+addin/besselk Sheet2!A155
+addin/besselk Sheet2!A156
+addin/besselk Sheet2!A157
+addin/besselk Sheet2!A172
+addin/besselk Sheet2!A173
+addin/besselk Sheet2!A174
+addin/besselk Sheet2!A175
+addin/besselk Sheet2!A176
+addin/besselk Sheet2!A177
+addin/besselk Sheet2!A178
+addin/besselk Sheet2!A179
+addin/besselk Sheet2!A180
+addin/besselk Sheet2!A181
+addin/besselk Sheet2!A196
+addin/besselk Sheet2!A197
+addin/besselk Sheet2!A198
+addin/besselk Sheet2!A199
+addin/besselk Sheet2!A200
+addin/besselk Sheet2!A201
+addin/besselk Sheet2!A202
+addin/besselk Sheet2!A203
+addin/besselk Sheet2!A204
+addin/besselk Sheet2!A205
+addin/besselk Sheet2!A220
+addin/besselk Sheet2!A221
+addin/besselk Sheet2!A222
+addin/besselk Sheet2!A223
+addin/besselk Sheet2!A224
+addin/besselk Sheet2!A225
+addin/besselk Sheet2!A226
+addin/besselk Sheet2!A227
+addin/besselk Sheet2!A228
+addin/besselk Sheet2!A229
+addin/besselk Sheet2!A244
+addin/besselk Sheet2!A245
+addin/besselk Sheet2!A246
+addin/besselk Sheet2!A247
+addin/besselk Sheet2!A248
+addin/besselk Sheet2!A249
+addin/besselk Sheet2!A250
+addin/besselk Sheet2!A251
+addin/besselk Sheet2!A252
+addin/besselk Sheet2!A253
+addin/besselk Sheet2!A267
+addin/besselk Sheet2!A268
+addin/besselk Sheet2!A269
+addin/besselk Sheet2!A270
+addin/besselk Sheet2!A271
+addin/besselk Sheet2!A272
+addin/besselk Sheet2!A273
+addin/besselk Sheet2!A274
+addin/besselk Sheet2!A275
+addin/besselk Sheet2!A276
+addin/besselk Sheet2!A277
+addin/besselk Sheet2!A291
+addin/besselk Sheet2!A292
+addin/besselk Sheet2!A293
+addin/besselk Sheet2!A294
+addin/besselk Sheet2!A295
+addin/besselk Sheet2!A296
+addin/besselk Sheet2!A297
+addin/besselk Sheet2!A298
+addin/besselk Sheet2!A299
+addin/besselk Sheet2!A300
+addin/besselk Sheet2!A301
+addin/besselk Sheet2!A315
+addin/besselk Sheet2!A316
+addin/besselk Sheet2!A317
+addin/besselk Sheet2!A318
+addin/besselk Sheet2!A319
+addin/besselk Sheet2!A320
+addin/besselk Sheet2!A321
+addin/besselk Sheet2!A322
+addin/besselk Sheet2!A323
+addin/besselk Sheet2!A324
+addin/besselk Sheet2!A325
+addin/impower Sheet2!A23
+statistical/chiinv Sheet2!A8
+
+# LibreOffice has rounded constants for some units, this library has the exact ones.
+addin/convert Sheet2!A9
+addin/convert Sheet2!A16
+addin/convert Sheet2!A19
+addin/convert Sheet2!A23
+addin/convert Sheet2!A26
+addin/convert Sheet2!A27
+addin/convert Sheet2!A28
+addin/convert Sheet2!A29
+addin/convert Sheet2!A31
+addin/convert Sheet2!A32
+addin/convert Sheet2!A36
+addin/convert Sheet2!A37
+addin/convert Sheet2!A43
+addin/convert Sheet2!A44
+addin/convert Sheet2!A46
+addin/convert Sheet2!A47
+addin/convert Sheet2!A49
+addin/convert Sheet2!A50
+addin/convert Sheet2!A51
+addin/convert Sheet2!A53
+addin/convert Sheet2!A54
+addin/convert Sheet2!A57
+addin/convert Sheet2!A58
+addin/convert Sheet2!A59
+addin/convert Sheet2!A61
+addin/convert Sheet2!A77
+addin/convert Sheet2!A78
+addin/convert Sheet2!A83
+addin/convert Sheet2!A85
+addin/convert Sheet2!A86
+addin/convert Sheet2!A105
+addin/convert Sheet2!A111
+addin/convert Sheet2!A112
+addin/convert Sheet2!A113
+addin/convert Sheet2!A116
+addin/convert Sheet2!A118
+addin/convert Sheet2!A120
+addin/convert Sheet2!A133
+addin/convert Sheet2!A136
+addin/convert Sheet2!A140
+addin/convert Sheet2!A146
+addin/convert Sheet2!A147
+addin/convert Sheet2!A152
+addin/convert Sheet2!A153
+mathematical/convert_add Sheet2!A9
+mathematical/convert_add Sheet2!A16
+mathematical/convert_add Sheet2!A19
+mathematical/convert_add Sheet2!A23
+mathematical/convert_add Sheet2!A26
+mathematical/convert_add Sheet2!A27
+mathematical/convert_add Sheet2!A28
+mathematical/convert_add Sheet2!A29
+mathematical/convert_add Sheet2!A31
+mathematical/convert_add Sheet2!A32
+mathematical/convert_add Sheet2!A36
+mathematical/convert_add Sheet2!A37
+mathematical/convert_add Sheet2!A43
+mathematical/convert_add Sheet2!A44
+mathematical/convert_add Sheet2!A46
+mathematical/convert_add Sheet2!A47
+mathematical/convert_add Sheet2!A49
+mathematical/convert_add Sheet2!A50
+mathematical/convert_add Sheet2!A51
+mathematical/convert_add Sheet2!A53
+mathematical/convert_add Sheet2!A54
+mathematical/convert_add Sheet2!A57
+mathematical/convert_add Sheet2!A58
+mathematical/convert_add Sheet2!A59
+mathematical/convert_add Sheet2!A61
+mathematical/convert_add Sheet2!A77
+mathematical/convert_add Sheet2!A78
+mathematical/convert_add Sheet2!A83
+mathematical/convert_add Sheet2!A85
+mathematical/convert_add Sheet2!A86
+mathematical/convert_add Sheet2!A105
+mathematical/convert_add Sheet2!A111
+mathematical/convert_add Sheet2!A112
+mathematical/convert_add Sheet2!A113
+mathematical/convert_add Sheet2!A116
+mathematical/convert_add Sheet2!A118
+mathematical/convert_add Sheet2!A120
+mathematical/convert_add Sheet2!A133
+mathematical/convert_add Sheet2!A136
+mathematical/convert_add Sheet2!A140
+mathematical/convert_add Sheet2!A146
+mathematical/convert_add Sheet2!A147
+mathematical/convert_add Sheet2!A152
+mathematical/convert_add Sheet2!A153
+mathematical/euroconvert Sheet2!A24
+
+# With one payment left, Excel computes with simple interest, as its documentation says. LibreOffice computes with compound interest.
+financial/price Sheet2!A17
+financial/price Sheet2!A21
+financial/price Sheet2!A32
+financial/price Sheet2!A33
+financial/price Sheet2!A34
+financial/price Sheet2!A39
+financial/price Sheet2!A40
+financial/price Sheet2!A41
+financial/price Sheet2!A42
+financial/price Sheet2!A43
+financial/price Sheet2!A44
+financial/price Sheet2!A45
+financial/price Sheet2!A46
+financial/price Sheet2!A47
+financial/price Sheet2!A48
+financial/price Sheet2!A49
+financial/price Sheet2!A50
+financial/price Sheet2!A51
+financial/price Sheet2!A52
+financial/price Sheet2!A53
+financial/price Sheet2!A54
+
+# LibreOffice counts the days of the periods in another way for this function than Excel documents.
+financial/accrintm Sheet2!A9
+financial/accrintm Sheet2!A12
+financial/intrate Sheet2!A4
+financial/intrate Sheet2!A5
+financial/intrate Sheet2!A13
+financial/intrate Sheet2!A16
+financial/mduration Sheet2!A2
+financial/mduration Sheet2!A3
+financial/mduration Sheet2!A7
+financial/mduration Sheet2!A8
+financial/mduration Sheet2!A11
+financial/mduration Sheet2!A12
+financial/mduration Sheet2!A16
+financial/mduration Sheet2!A18
+financial/mduration Sheet2!A19
+financial/mduration Sheet2!A20
+financial/oddlprice Sheet2!A3
+financial/oddlprice Sheet2!A4
+financial/oddlprice Sheet2!A5
+financial/oddlprice Sheet2!A19
+financial/oddlprice Sheet2!A20
+financial/oddlprice Sheet2!A22
+financial/oddlyield Sheet2!A3
+financial/oddlyield Sheet2!A4
+financial/oddlyield Sheet2!A5
+financial/oddlyield Sheet2!A25
+financial/oddlyield Sheet2!A26
+financial/pricedisc Sheet2!A4
+financial/pricedisc Sheet2!A8
+financial/pricedisc Sheet2!A9
+financial/received Sheet2!A2
+financial/received Sheet2!A7
+financial/received Sheet2!A12
+financial/tbilleq Sheet2!A4
+financial/tbillprice Sheet2!A4
+
+# Excel does not know the day count 2 here.
+financial/amorlinc Sheet2!A19
+financial/amorlinc Sheet2!A20
+financial/amorlinc Sheet2!A21
+financial/amorlinc Sheet2!A22
+financial/amorlinc Sheet2!A23
+
+# LibreOffice refuses an argument without a value, Excel takes 0 or the default.
+addin/impower Sheet2!A22
+date_time/date Sheet2!A6
+date_time/weeks Sheet2!A5
+date_time/weeks Sheet2!A6
+date_time/years Sheet2!A5
+date_time/years Sheet2!A6
+financial/cumipmt Sheet2!A11
+financial/cumipmt Sheet2!A17
+financial/cumprinc Sheet2!A11
+financial/cumprinc Sheet2!A17
+financial/fvschedule Sheet2!A5
+financial/fvschedule Sheet2!A6
+financial/pricemat Sheet2!A10
+financial/pricemat Sheet2!A12
+financial/yield Sheet2!A14
+logical/iferror Sheet2!A19
+logical/ifna Sheet2!A19
+mathematical/mround Sheet2!A16
+mathematical/mround Sheet2!A17
+spreadsheet/hstack Sheet2!A48
+spreadsheet/hstack Sheet2!I48
+spreadsheet/vstack Sheet2!A72
+spreadsheet/vstack Sheet2!G72
+
+# Excel refuses this value, LibreOffice computes with it.
+financial/effect Sheet2!A10
+financial/rate Sheet2!A10
+financial/syd Sheet2!A8
+financial/syd Sheet2!A12
+
+# LibreOffice refuses this value, Excel computes with it.
+financial/ddb Sheet2!A22
+financial/mirr Sheet2!A14
+financial/vdb Sheet2!A24
+financial/vdb Sheet2!A25
+mathematical/seriessum Sheet2!A7
+mathematical/seriessum Sheet2!A8
+statistical/beta.dist Sheet2!A19
+statistical/beta.dist Sheet2!A20
+statistical/chisq.dist Sheet2!A6
+statistical/chisq.dist.rt Sheet2!A4
+statistical/chisq.test Sheet2!A23
+statistical/chitest Sheet2!A23
+statistical/f.dist Sheet2!A7
+statistical/f.inv Sheet2!A13
+statistical/gamma.dist Sheet2!A18
+statistical/lognormdist Sheet2!A22
+statistical/negbinomdist Sheet2!A17
+statistical/poisson Sheet2!A326
+statistical/poisson Sheet2!A328
+statistical/poisson.dist Sheet2!A326
+statistical/poisson.dist Sheet2!A328
+statistical/z.test Sheet2!A15
+statistical/ztest Sheet2!A15
+
+# LibreOffice computes with a literal text that is a number here, but not in SUM and the like.
+mathematical/percentof Sheet2!A31
+
+# The error is another one: this library follows Excel.
+financial/rri Sheet2!A8
+financial/rri Sheet2!A10
+financial/rri Sheet2!A11
+mathematical/percentof Sheet2!A36
+mathematical/percentof Sheet2!A37
+mathematical/percentof Sheet2!A38
+mathematical/percentof Sheet2!A39
+spreadsheet/errortype Sheet2!A17
+
+# Several rates solve this equation, or the search of LibreOffice stops far from the solution.
+financial/irr Sheet2!A3
+financial/rate Sheet2!A19
+financial/rate Sheet2!A23
+financial/rate Sheet2!A35
+
+# LibreOffice refuses several values for one argument here.
+financial/amorlinc Sheet2!A24
+financial/amorlinc Sheet2!A26
+financial/amorlinc Sheet2!A27
+spreadsheet/arraytotext Sheet2!A9
+
+# The points are exactly on the line. LibreOffice gives what the rounding leaves, this library gives 0 and an error for F.
+array/linest Sheet2!A46
+array/linest Sheet2!A50
+array/linest Sheet2!A66
+array/linest Sheet2!A78
+array/linest Sheet2!A79
+array/linest Sheet2!A113
+array/linest Sheet2!A184
+array/linest Sheet2!A186
+array/linest Sheet2!A189
+
+# The stored value in column A is not what LibreOffice computes: it does not agree with the other cells of its row in the file.
+addin/dec2hex Sheet2!A27
+addin/dec2hex Sheet2!A28
+logical/switch Sheet2!A11
+spreadsheet/vlookup2 Sheet2!A2
+spreadsheet/vlookup2 Sheet2!A3
+spreadsheet/vlookup2 Sheet2!A4
+statistical/countif Sheet2!A44
+statistical/countif Sheet2!A45
+statistical/countif Sheet2!A46
+statistical/countifs Sheet2!A39
+statistical/t.test Sheet2!A2
+statistical/t.test Sheet2!A6
+
+# The text in the file was saved in a wrong encoding.
+text/clean Sheet2!A44
+text/clean Sheet2!A46
+text/clean Sheet2!A51
+text/clean Sheet2!A69
+text/clean Sheet2!A70
+text/clean Sheet2!A71
+text/clean Sheet2!A74
+text/clean Sheet2!A75
+
+# LibreOffice also removes characters that Unicode does not define.
+text/clean Sheet2!A81
+text/clean Sheet2!A93
+
+# LibreOffice snaps the result to a whole number when it is very near to one.
+mathematical/mod Sheet2!A13
+mathematical/roundup Sheet2!A14
+
+# The definition of the function gives another value.
+mathematical/combina Sheet2!A4
+mathematical/combina Sheet2!A9
+mathematical/percentof Sheet2!A29
+spreadsheet/columns Sheet2!A2
+spreadsheet/columns Sheet2!A6
+spreadsheet/columns Sheet2!A7
+spreadsheet/columns Sheet2!A8
+spreadsheet/columns Sheet2!A9
+spreadsheet/columns Sheet2!A10
+spreadsheet/columns Sheet2!A11
+spreadsheet/columns Sheet2!A12
+spreadsheet/columns Sheet2!A13
+spreadsheet/columns Sheet2!A14
+spreadsheet/columns Sheet2!A15
+spreadsheet/columns Sheet2!A16
+spreadsheet/columns Sheet2!A17
+spreadsheet/xmatch Sheet2!A32
+statistical/chisqdist Sheet2!A19
+statistical/geomean Sheet2!A2
+statistical/percentrank.exc Sheet2!A18
+text/numbervalue Sheet2!A6
+
+# The values are not in the order that the function needs. What it finds then has no meaning.
+spreadsheet/match Sheet2!A141
+spreadsheet/match Sheet2!A142
+spreadsheet/match Sheet2!A143
+spreadsheet/match Sheet2!A144
+
+# The function counts bytes, and LibreOffice counts them for its own encoding of the text.
+text/asc Sheet2!A47
+text/replaceb Sheet2!A34
+text/replaceb Sheet2!A35
+
+# CURRENT is not known here in the middle of a computation: it gives an empty value.
+information/current Sheet2!A2
+information/current Sheet2!A3
+information/current Sheet2!A4
+information/current Sheet2!A5
+information/current Sheet2!A6
+information/current Sheet2!A7
+
+# The value is about the program itself.
+information/info Sheet2!A2
+information/info Sheet2!A3
+information/info Sheet2!A4
+information/info Sheet2!A5
+
+# The function gives the value for the first cell only, not for all cells.
+information/formula Sheet2!A6
+information/formula Sheet2!A7
+information/formula Sheet2!A8
+information/isformula Sheet2!A5
+
+# LibreOffice accepts words with # that are no error values.
+spreadsheet/error.type Sheet2!A3
+spreadsheet/error.type Sheet2!A5
+spreadsheet/error.type Sheet2!A13
+spreadsheet/errortype Sheet2!A3
+spreadsheet/errortype Sheet2!A6
+spreadsheet/errortype Sheet2!A14
+
+# The formula refers to a file that nobody can open. LibreOffice still knows the row and the column.
+spreadsheet/column Sheet2!A19
+spreadsheet/column Sheet2!A20
+spreadsheet/column Sheet2!A21
+spreadsheet/column Sheet2!A22
+spreadsheet/row Sheet2!A18
+spreadsheet/row Sheet2!A19
+spreadsheet/row Sheet2!A20
+spreadsheet/row Sheet2!A21
+spreadsheet/row Sheet2!A22
+spreadsheet/row Sheet2!A23
+spreadsheet/row Sheet2!A24
+
+# The formula is in the range that it asks about: this is a cycle here.
+information/isblank Sheet2!A6
+
+# LibreOffice lets a formula keep an empty value, or a function, in a cell. As in Excel, the value is 0 here, or an error.
+lambda/lambda Sheet2!A55
+statistical/countif Sheet2!A11
+statistical/countifs Sheet2!A11
+text/textjoin Sheet2!A13
+
+# COUNTBLANK of several areas is an error in Excel.
+statistical/countblank Sheet2!A3
+
+# Regular expressions cannot change the case rule in the middle.
+statistical/countif Sheet2!A42
+
+# The formula uses BASISODATETIME, a macro in the file.
+date_time/hour Sheet2!A8
