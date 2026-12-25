@@ -450,7 +450,7 @@ SFNumberFormatSection >> textOfPlain: aNumber [
 	point := self indexOf: #point.
 	point = 0 ifTrue: [ point := tokens size + 1 ].
 	scale := (tokens count: [ :token | token key == #percent ]) * 2.
-	(last + 1 to: tokens size) do: [ :index | (tokens at: index) key == #comma ifTrue: [ scale := scale - 3 ] ].
+	last + 1 to: tokens size do: [ :index | (tokens at: index) key == #comma ifTrue: [ scale := scale - 3 ] ].
 	isGrouped := (1 to: (last min: point)) anySatisfy: [ :index | (tokens at: index ifAbsent: [ nil -> nil ]) key == #comma ].
 	places := (point to: tokens size) count: [ :index | (tokens at: index) key == #digit ].
 	decimal := (SFDecimal fromFloat: aNumber asFloat) scaledBy: scale.

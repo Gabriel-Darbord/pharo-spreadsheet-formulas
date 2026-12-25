@@ -24,6 +24,26 @@ SFReference >> asSFArray [
 	^ self subclassResponsibility
 ]
 
+{ #category : 'evaluating' }
+SFReference >> demand [
+	"Compute the cells that are needed, all at once."
+
+	^ self subclassResponsibility
+]
+
+{ #category : 'accessing' }
+SFReference >> errorFor: conventions [
+	"The error that wins when several of my cells have one, or nil."
+
+	^ self subclassResponsibility
+]
+
+{ #category : 'testing' }
+SFReference >> isSingleCell [
+
+	^ self subclassResponsibility
+]
+
 { #category : 'converting' }
 SFReference >> sfNormalized [
 

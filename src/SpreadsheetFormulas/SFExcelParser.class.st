@@ -137,7 +137,7 @@ SFExcelParser >> referenceOperatorAfter: aNode space: aString [
 	(isUnionAllowed and: [ next == $, and: [ syntax argumentSeparator == $, ] ]) ifTrue: [
 			position := position + 1.
 			^ SFOperator for: ',' ].
-	^ (aString isEmpty not and: [ aNode canBeReference and: [ (self isWordCharacter: next) or: [ '(''[#' includes: next ] ] ])
+	^ (aString isNotEmpty and: [ aNode canBeReference and: [ (self isWordCharacter: next) or: [ '(''[#' includes: next ] ] ])
 		  ifTrue: [ SFOperator for: ' ' ]
 		  ifFalse: [ nil ]
 ]

@@ -386,7 +386,7 @@ SFUnit class >> named: aString [
 	| table |
 	table := self units.
 	table at: aString ifPresent: [ :unit | ^ unit ].
-	(1 to: (aString size - 1 min: 2)) do: [ :size |
+	1 to: (aString size - 1 min: 2) do: [ :size |
 			| prefix |
 			prefix := aString first: size.
 			table at: (aString allButFirst: size) ifPresent: [ :unit |

@@ -59,7 +59,7 @@ SFR1C1Parser >> coordinate [
 						   | isNegative |
 						   isNegative := self skip: $-.
 						   digits := self digits.
-						   (digits isEmpty not and: [ self skip: $] ])
+						   (digits isNotEmpty and: [ self skip: $] ])
 							   ifTrue: [
 									   (isNegative
 										    ifTrue: [ digits asInteger negated ]
