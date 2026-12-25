@@ -41,7 +41,7 @@ SFLiteralNode >> text [
 	^ text
 ]
 
-{ #category : 'accessing' }
+{ #category : 'evaluating' }
 SFLiteralNode >> value [
 
 	^ value

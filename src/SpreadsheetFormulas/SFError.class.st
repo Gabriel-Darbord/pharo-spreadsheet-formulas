@@ -100,7 +100,7 @@ SFError class >> unknownName [
 	^ self fromString: '#NAME?'
 ]
 
-{ #category : 'instance creation' }
+{ #category : 'evaluating' }
 SFError class >> value [
 
 	^ self fromString: '#VALUE!'
@@ -123,7 +123,7 @@ SFError >> code [
 { #category : 'accessing' }
 SFError >> description [
 
-	^ self detail ifEmpty: [ code ] ifNotEmpty: [ code , ': ' , detail ]
+	^ self detail ifEmpty: [ code ] ifNotEmpty: [ String streamContents: [ :stream | stream << code << ': ' << detail ] ]
 ]
 
 { #category : 'accessing' }
@@ -137,6 +137,15 @@ SFError >> detail [
 SFError >> hash [
 
 	^ code hash
+]
+
+{ #category : 'accessing' }
+SFError >> libreOfficeNumber [
+	"The number that ERRORTYPE of LibreOffice gives."
+
+	| index |
+	index := #( '#NULL!' '#DIV/0!' '#VALUE!' '#REF!' '#NAME?' '#NUM!' '#N/A' '#CIRCULAR!' ) indexOf: self code.
+	^ #( 502 521 532 519 524 525 503 32767 522 ) at: index + 1
 ]
 
 { #category : 'accessing' }

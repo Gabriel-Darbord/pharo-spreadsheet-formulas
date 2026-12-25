@@ -77,7 +77,7 @@ SFWriter >> textOfLiteral: aNode [
 				  ifTrue: [ aNode text ]
 				  ifFalse: [ value code ] ].
 	aNode text ifNotNil: [ :text | ^ text ].
-	type == #text ifTrue: [ ^ '"' , (value copyReplaceAll: '"' with: '""') , '"' ].
+	type == #text ifTrue: [ ^ String streamContents: [ :stream | stream << '"' << (value copyReplaceAll: '"' with: '""') << '"' ] ].
 	^ value ifNil: [ '' ] ifNotNil: [ self textOfNumber: value asFloat ]
 ]
 

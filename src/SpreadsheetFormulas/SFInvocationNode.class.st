@@ -57,6 +57,12 @@ SFInvocationNode >> isCallable [
 	^ true
 ]
 
+{ #category : 'dependencies' }
+SFInvocationNode >> mayAnswerArrayIn: anEvaluation [
+
+	^ true
+]
+
 { #category : 'copying' }
 SFInvocationNode >> rewrittenBy: aBlock [
 

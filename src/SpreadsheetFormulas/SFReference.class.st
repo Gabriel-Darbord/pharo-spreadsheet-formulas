@@ -18,6 +18,13 @@ SFReference >> areas [
 ]
 
 { #category : 'converting' }
+SFReference >> asSFArray [
+	"The values of my cells."
+
+	^ self subclassResponsibility
+]
+
+{ #category : 'converting' }
 SFReference >> sfNormalized [
 
 	^ self asSFArray sfNormalized

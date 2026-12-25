@@ -34,6 +34,12 @@ SFArrayNode >> closingSpace [
 	^ closingSpace
 ]
 
+{ #category : 'dependencies' }
+SFArrayNode >> mayAnswerArrayIn: anEvaluation [
+
+	^ array size > 1
+]
+
 { #category : 'initialization' }
 SFArrayNode >> setArray: anSFArray closingSpace: aString [
 

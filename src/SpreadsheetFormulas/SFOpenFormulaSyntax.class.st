@@ -21,15 +21,15 @@ SFOpenFormulaSyntax class >> names [
 
 	^ names ifNil: [
 			  names := Dictionary new.
-			  SFExcelFileSyntax prefixes keysDo: [ :name |
-				  (self standardFunctions includes: name) ifFalse: [ names at: name put: 'COM.MICROSOFT.' , name ] ].
-			  #( 'BAHTTEXT' 'CEILING' 'FLOOR' 'FILTER' 'SORT' ) do: [ :name | names at: name put: 'COM.MICROSOFT.' , name ].
-			  #( 'CHIDIST' 'CHIINV' 'CHITEST' 'FDIST' 'FINV' 'NORMSDIST' 'NORMSINV' 'TDIST' ) do: [ :name |
-				  names at: name put: 'LEGACY.' , name ].
+			  SFExcelFileSyntax prefixes keysDo: [ :each |
+				  (self standardFunctions includes: each) ifFalse: [ names at: each put: 'COM.MICROSOFT.' , each ] ].
+			  #( 'BAHTTEXT' 'CEILING' 'FLOOR' 'FILTER' 'SORT' ) do: [ :each | names at: each put: 'COM.MICROSOFT.' , each ].
+			  #( 'CHIDIST' 'CHIINV' 'CHITEST' 'FDIST' 'FINV' 'NORMSDIST' 'NORMSINV' 'TDIST' ) do: [ :each |
+				  names at: each put: 'LEGACY.' , each ].
 			  #( 'COLOR' 'FORECAST.ETS.MULT' 'FORECAST.ETS.PI.MULT' 'FORECAST.ETS.STAT.MULT' 'FOURIER' 'RAWSUBTRACT' 'REGEX' 'ROUNDSIG' )
-				  do: [ :name | names at: name put: 'ORG.LIBREOFFICE.' , name ].
+				  do: [ :each | names at: each put: 'ORG.LIBREOFFICE.' , each ].
 			  #( 'CURRENT' 'DAYSINMONTH' 'DAYSINYEAR' 'EASTERSUNDAY' 'ERRORTYPE' 'ISLEAPYEAR' 'MONTHS' 'ROT13' 'STYLE' 'WEEKS' 'WEEKSINYEAR'
-			     'YEARS' ) do: [ :name | names at: name put: 'ORG.OPENOFFICE.' , name ].
+			     'YEARS' ) do: [ :each | names at: each put: 'ORG.OPENOFFICE.' , each ].
 			  names
 				  at: 'CEILING.ODF' put: 'CEILING';
 				  at: 'FLOOR.ODF' put: 'FLOOR';
@@ -213,6 +213,14 @@ SFOpenFormulaSyntax >> textOfTable: aTableNode [
 SFOpenFormulaSyntax >> variablePrefix [
 
 	^ '_xlpm.'
+]
+
+{ #category : 'functions' }
+SFOpenFormulaSyntax >> withoutAnyPrefix: aString [
+	"The function that a name stands for, such as `SUM` in `BYROW(A1:B9,SUM)`."
+
+	self class prefixes detect: [ :prefix | aString beginsWith: prefix ] ifFound: [ :prefix | ^ aString allButFirst: prefix size ].
+	^ self withoutPrefix: aString
 ]
 
 { #category : 'writing' }

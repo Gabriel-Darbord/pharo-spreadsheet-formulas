@@ -55,6 +55,12 @@ SFBinaryNode >> left [
 	^ left
 ]
 
+{ #category : 'dependencies' }
+SFBinaryNode >> mayAnswerArrayIn: anEvaluation [
+
+	^ operator makesReferences or: [ super mayAnswerArrayIn: anEvaluation ]
+]
+
 { #category : 'accessing' }
 SFBinaryNode >> operator [
 

@@ -29,7 +29,7 @@ SFCalcSyntax >> parserClass [
 	^ SFCalcParser
 ]
 
-{ #category : 'writing' }
+{ #category : 'accessing' }
 SFCalcSyntax >> textOfOperator: anOperator [
 
 	anOperator symbol = ',' ifTrue: [ ^ '~' ].

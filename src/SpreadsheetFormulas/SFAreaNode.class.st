@@ -127,6 +127,13 @@ SFAreaNode >> last [
 	^ last
 ]
 
+{ #category : 'dependencies' }
+SFAreaNode >> mayAnswerArrayIn: anEvaluation [
+	"A cell may hold a function too, but not an array."
+
+	^ (extent == #cells and: [ last isNil or: [ last = first ] ]) not
+]
+
 { #category : 'copying' }
 SFAreaNode >> movedBy: aReferenceMove row: row column: column [
 

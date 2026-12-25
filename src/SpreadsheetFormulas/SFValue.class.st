@@ -22,6 +22,19 @@ Class {
 }
 
 { #category : 'converting' }
+SFValue >> sfAtRow: row column: column [
+	"The value for one place of a computation with arrays."
+
+	^ self
+]
+
+{ #category : 'converting' }
+SFValue >> sfCellValueWith: someConventions [
+
+	^ self
+]
+
+{ #category : 'converting' }
 SFValue >> sfLogicalIn: anEvaluation [
 
 	^ (self sfScalarIn: anEvaluation) sfLogicalIn: anEvaluation

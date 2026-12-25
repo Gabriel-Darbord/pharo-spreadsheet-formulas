@@ -55,7 +55,7 @@ SFExcelParser >> isPrefix: aCharacter [
 	^ aCharacter == $@ or: [ super isPrefix: aCharacter ]
 ]
 
-{ #category : 'references' }
+{ #category : 'operands' }
 SFExcelParser >> named [
 
 	^ self referenceOn: (self try: [ self sheetPrefix ])

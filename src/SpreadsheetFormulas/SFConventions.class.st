@@ -37,6 +37,43 @@ SFConventions class >> libreOffice [
 	^ SFLibreOfficeConventions new
 ]
 
+{ #category : 'texts' }
+SFConventions >> acceptsLongSeparators [
+	"Whether NUMBERVALUE takes the first character of a longer separator."
+
+	^ true
+]
+
+{ #category : 'numbers' }
+SFConventions >> acceptsNumbersOutsideDistribution [
+	"Whether the share below a number that a distribution never reaches is 0, and not an error."
+
+	^ false
+]
+
+{ #category : 'dates' }
+SFConventions >> americanDaysFrom: start to: end [
+	"The days that DAYS360 counts. The last day of a month is day 30 at the start."
+
+	| first last startDay endDay |
+	first := calendar yearMonthDayOf: start.
+	last := calendar yearMonthDayOf: end.
+	startDay := first third = (calendar daysInMonth: first second year: first first)
+		            ifTrue: [ 30 ]
+		            ifFalse: [ first third ].
+	endDay := (last third = 31 and: [ startDay = 30 ])
+		          ifTrue: [ 30 ]
+		          ifFalse: [ last third ].
+	^ last first - first first * 360 + (last second - first second * 30) + endDay - startDay
+]
+
+{ #category : 'computing' }
+SFConventions >> angleOfZero [
+	"The value of ATAN2(0,0)."
+
+	^ SFError divisionByZero signal
+]
+
 { #category : 'accessing' }
 SFConventions >> calendar [
 
@@ -47,6 +84,13 @@ SFConventions >> calendar [
 SFConventions >> calendar: aCalendar [
 
 	calendar := aCalendar
+]
+
+{ #category : 'texts' }
+SFConventions >> codeOfNoCharacter [
+	"What CODE gives for an empty text."
+
+	^ SFError value signal
 ]
 
 { #category : 'comparing' }
@@ -61,6 +105,7 @@ SFConventions >> compare: aValue with: anotherValue [
 	type == otherType ifFalse: [ ^ ((self rankOf: type) - (self rankOf: otherType)) sign ].
 	type == #number ifTrue: [ ^ self compareNumber: first with: second ].
 	type == #text ifTrue: [ ^ self compareText: first with: second ].
+	type == #logical ifFalse: [ ^ SFError value signal: 'a function has no order' ].
 	^ (first
 		   ifTrue: [ 1 ]
 		   ifFalse: [ 0 ]) - (second
@@ -94,6 +139,44 @@ SFConventions >> compareText: aString with: anotherString [
 		  ifFalse: [ order ]
 ]
 
+{ #category : 'comparison' }
+SFConventions >> criterionOfRecords: aValue [
+	"A text without an operator finds the records that begin with it, in the criteria of a database function."
+
+	(aValue isString and: [ aValue isNotEmpty and: [ ('=<>' includes: aValue first) not ] ]) ifFalse: [ ^ aValue ].
+	^ ((self numberFromText: aValue) isNil and: [ (self logicalFromText: aValue) isNil ])
+		  ifTrue: [ aValue , '*' ]
+		  ifFalse: [ aValue ]
+]
+
+{ #category : 'dates' }
+SFConventions >> daysFrom: start to: end [
+	"The days between two dates. The time of the day does not count."
+
+	^ end floor - start floor
+]
+
+{ #category : 'searching' }
+SFConventions >> does: aPattern match: aString [
+
+	^ matchesWholeCells
+		  ifTrue: [ aPattern matches: aString ]
+		  ifFalse: [ aPattern isIn: aString ]
+]
+
+{ #category : 'testing' }
+SFConventions >> emptyCellsAreZerosInMatrices [
+
+	^ false
+]
+
+{ #category : 'comparison' }
+SFConventions >> emptyCriteriaRowFindsAll [
+	"Whether a row without any criterion finds all records, although another row has criteria."
+
+	^ true
+]
+
 { #category : 'private' }
 SFConventions >> emptyLike: aValue [
 	"What an empty value is when it is compared with this one."
@@ -103,6 +186,28 @@ SFConventions >> emptyLike: aValue [
 	type == #text ifTrue: [ ^ '' ].
 	type == #logical ifTrue: [ ^ false ].
 	^ 0.0
+]
+
+{ #category : 'computing' }
+SFConventions >> finite: aFloat [
+
+	^ aFloat isFinite
+		  ifTrue: [ aFloat ]
+		  ifFalse: [ SFError number withDetail: 'the result is too large' ]
+]
+
+{ #category : 'computing' }
+SFConventions >> floor: aNumber [
+	"The integer below."
+
+	^ aNumber floor
+]
+
+{ #category : 'computing' }
+SFConventions >> indexNeedsColumn [
+	"Whether INDEX with a table needs a column, and does not give a whole row."
+
+	^ true
 ]
 
 { #category : 'initialization' }
@@ -124,6 +229,13 @@ SFConventions >> is: aValue equalTo: anotherValue [
 	^ (self compare: aValue with: anotherValue) = 0
 ]
 
+{ #category : 'numbers' }
+SFConventions >> isAngleTooLarge: aNumber [
+	"Excel computes no sine or tangent of an angle from 2^27 on."
+
+	^ aNumber abs >= 134217728.0
+]
+
 { #category : 'accessing' }
 SFConventions >> isCaseSensitive [
 	"Whether `=` finds a difference between `a` and `A`."
@@ -135,6 +247,37 @@ SFConventions >> isCaseSensitive [
 SFConventions >> isCaseSensitive: aBoolean [
 
 	isCaseSensitive := aBoolean
+]
+
+{ #category : 'texts' }
+SFConventions >> isControlCharacter: aCharacter [
+	"Whether CLEAN takes the character away."
+
+	^ aCharacter codePoint < 32
+]
+
+{ #category : 'computing' }
+SFConventions >> isOddRoot: anExponent [
+	"Whether the exponent is 1/3, 1/5 and so on, which negative numbers can have."
+
+	| root |
+	root := 1.0 / anExponent.
+	root abs > 1.0e9 ifTrue: [ ^ false ].
+	^ root rounded odd and: [ (root - root rounded) abs < 1.0e-10 ]
+]
+
+{ #category : 'computing' }
+SFConventions >> isValidDay: anInteger [
+	"Whether the calendar has a day with this number. Day 0 is the 0 January 1900 of Excel."
+
+	^ anInteger between: calendar firstSerial and: calendar lastSerial
+]
+
+{ #category : 'texts' }
+SFConventions >> isWide: aCharacter [
+	"Whether the character takes two bytes. Excel counts so only when the language of the computer is Chinese, Japanese or Korean."
+
+	^ false
 ]
 
 { #category : 'private' }
@@ -173,11 +316,98 @@ SFConventions >> matchesWholeCells: aBoolean [
 	matchesWholeCells := aBoolean
 ]
 
+{ #category : 'texts' }
+SFConventions >> negativeCurrencyFormat: aString [
+	"The format of a negative amount, from the one of a positive amount."
+
+	^ String streamContents: [ :stream | stream << '(' << aString << ')' ]
+]
+
+{ #category : 'converting' }
+SFConventions >> numberFromCriterion: aString [
+	"The number after the operator of a criterion, or nil."
+
+	^ (SFTextNumberReader calendar: calendar) numberFrom: aString
+]
+
 { #category : 'converting' }
 SFConventions >> numberFromText: aString [
 	"The number that a text stands for in a computation, or nil."
 
 	^ (SFTextNumberReader calendar: calendar) numberFrom: aString
+]
+
+{ #category : 'searching' }
+SFConventions >> operandOfBareOperator: aString [
+	"What a criterion compares with when it is only an operator. nil is an empty cell, and no cell is greater or smaller than that."
+
+	^ nil
+]
+
+{ #category : 'searching' }
+SFConventions >> patternFrom: aString [
+	"What finds a text in a criterion, or in a lookup."
+
+	usesRegularExpressions ifTrue: [ ^ SFTextPattern regularExpression: aString ].
+	^ usesWildcards
+		  ifTrue: [ SFTextPattern wildcards: aString ]
+		  ifFalse: [ SFTextPattern literal: aString ]
+]
+
+{ #category : 'computing' }
+SFConventions >> plusKeepsReferences [
+	"Whether `+A1:A3` is still a reference."
+
+	^ false
+]
+
+{ #category : 'computing' }
+SFConventions >> power: aNumber exponent: anExponent [
+	"For a positive number. Infinity when no float can hold the result."
+
+	| logarithm |
+	logarithm := aNumber ln * anExponent.
+	logarithm > 709.7827128933841 ifTrue: [ ^ Float infinity ].
+	^ logarithm < -745.2
+		  ifTrue: [ 0.0 ]
+		  ifFalse: [ SFNumerics raise: aNumber to: anExponent ]
+]
+
+{ #category : 'computing' }
+SFConventions >> raise: aNumber awayToPlaces: places [
+	"Round away from zero."
+
+	^ ((SFDecimal fromFloat: aNumber) raisedToPlaces: places) asFloat
+]
+
+{ #category : 'computing' }
+SFConventions >> raise: aNumber to: anExponent [
+	"The value of `^` and POWER: a number or an error."
+
+	aNumber = 0.0 ifTrue: [ 
+			anExponent = 0.0 ifTrue: [ ^ self zeroToTheZero ].
+			^ anExponent < 0.0
+				  ifTrue: [ SFError divisionByZero ]
+				  ifFalse: [ 0.0 ] ].
+	anExponent fractionPart = 0.0 ifTrue: [ ^ self raise: aNumber toInteger: anExponent truncated ].
+	aNumber > 0.0 ifTrue: [ ^ self finite: (self power: aNumber exponent: anExponent) ].
+	^ (self isOddRoot: anExponent)
+		  ifTrue: [ self finite: (self power: aNumber negated exponent: anExponent) negated ]
+		  ifFalse: [ SFError number withDetail: 'a negative number has no such root' ]
+]
+
+{ #category : 'computing' }
+SFConventions >> raise: aNumber toInteger: anInteger [
+	"Exact for small powers, so that 1.1^2 is the float nearest to 1.21."
+
+	| result |
+	anInteger = 0 ifTrue: [ ^ 1.0 ].
+	anInteger = 1 ifTrue: [ ^ aNumber ].
+	(anInteger abs <= 64 and: [ (aNumber abs log: 2) abs * anInteger abs < 1020 ]) ifTrue: [ ^ (aNumber asTrueFraction raisedTo: anInteger) asFloat ].
+	result := self power: aNumber abs exponent: anInteger asFloat.
+	^ self finite: ((aNumber < 0.0 and: [ anInteger odd ])
+			   ifTrue: [ result negated ]
+			   ifFalse: [ result ])
 ]
 
 { #category : 'private' }
@@ -192,6 +422,56 @@ SFConventions >> rankOf: aSymbol [
 ]
 
 { #category : 'computing' }
+SFConventions >> remainderOf: aNumber by: aDivisor [
+	"The sign is the one of the divisor."
+
+	(aNumber / aDivisor) abs > 1125899906842624.0 ifTrue: [ ^ SFError number signal: 'the quotient is too large' ].
+	^ aNumber - (aDivisor * (aNumber / aDivisor) floor)
+]
+
+{ #category : 'computing' }
+SFConventions >> round: aNumber toPlaces: places [
+	"Round as somebody who sees 15 digits, so that 2.675 becomes 2.68."
+
+	^ ((SFDecimal fromFloat: aNumber) roundedToPlaces: places) asFloat
+]
+
+{ #category : 'numbers' }
+SFConventions >> roundShare: aNumber toDigits: digits [
+	"What PERCENTRANK does with the digits that nobody asked for. Excel cuts them."
+
+	^ self truncate: aNumber toPlaces: digits
+]
+
+{ #category : 'dates' }
+SFConventions >> secondsOfDayIn: aNumber [
+	"The seconds since midnight in the number of a day with its time."
+
+	^ (aNumber - aNumber floor * 86400) rounded \\ 86400
+]
+
+{ #category : 'texts' }
+SFConventions >> sheetPrefixFor: aString [
+	"What a function writes before an address in another sheet."
+
+	^ SFSyntax excel textOfSheets: (SFSheetPrefix named: aString)
+]
+
+{ #category : 'texts' }
+SFConventions >> signsInAddresses [
+	"The signs that ENCODEURL leaves as they are."
+
+	^ '-_.~'
+]
+
+{ #category : 'computing' }
+SFConventions >> standardizeByZero [
+	"The value of STANDARDIZE for a deviation of zero."
+
+	^ SFError number signal
+]
+
+{ #category : 'computing' }
 SFConventions >> sum: aNumber and: anotherNumber isLast: isLast [
 	"The sum. When the addition is the last operation of the formula, a result that is almost zero is zero, so that =1.1-1-0.1 gives 0."
 
@@ -202,10 +482,68 @@ SFConventions >> sum: aNumber and: anotherNumber isLast: isLast [
 		  ifFalse: [ sum ]
 ]
 
+{ #category : 'computing' }
+SFConventions >> sumOf: numbers [
+	"The sum, from the first number to the last one."
+
+	| sum |
+	sum := 0.0.
+	numbers do: [ :each | sum := sum + each ].
+	^ sum
+]
+
+{ #category : 'texts' }
+SFConventions >> syntax [
+	"The syntax of a reference that is a text, for INDIRECT."
+
+	^ SFSyntax excel
+]
+
+{ #category : 'computing' }
+SFConventions >> takesFirstCellOfArea [
+	"Whether N and T read the first cell of an area. Otherwise they read it as all other functions do."
+
+	^ true
+]
+
+{ #category : 'numbers' }
+SFConventions >> takesMultiplesOfOtherSign [
+	"Whether MROUND takes a multiple with another sign than the number."
+
+	^ false
+]
+
+{ #category : 'converting' }
+SFConventions >> textArgumentIsZero [
+	"Whether a text that is written in the formula is 0 for STDEVA, VARA and the like, and not an error."
+
+	^ false
+]
+
+{ #category : 'texts' }
+SFConventions >> textFromError: anError [
+	"What VALUETOTEXT gives for an error."
+
+	^ anError code
+]
+
 { #category : 'converting' }
 SFConventions >> textFromNumber: aFloat [
 
 	^ (SFDecimal fromFloat: aFloat) generalString
+]
+
+{ #category : 'computing' }
+SFConventions >> truncate: aNumber toPlaces: places [
+
+	^ ((SFDecimal fromFloat: aNumber) truncatedToPlaces: places) asFloat
+]
+
+{ #category : 'comparing' }
+SFConventions >> typeInLookupOf: aValue [
+	"A lookup finds only values of the same type."
+
+	^ aValue sfType
 ]
 
 { #category : 'accessing' }
@@ -232,4 +570,42 @@ SFConventions >> usesWildcards [
 SFConventions >> usesWildcards: aBoolean [
 
 	usesWildcards := aBoolean
+]
+
+{ #category : 'computing' }
+SFConventions >> valueOfMissingElse [
+	"What IF gives for each condition that is FALSE in an array, without a third argument."
+
+	^ false
+]
+
+{ #category : 'dates' }
+SFConventions >> weekTypeFrom: anInteger [
+	"The kind of week that WEEKNUM means."
+
+	^ anInteger
+]
+
+{ #category : 'dates' }
+SFConventions >> weekendFromSunday: anArray [
+	"The weekend from the fourth argument of NETWORKDAYS, which only LibreOffice has."
+
+	anArray ifNotNil: [ SFError value signal: 'there are too many arguments' ].
+	^ #( false false false false false true true )
+]
+
+{ #category : 'dates' }
+SFConventions >> yearFrom: anInteger [
+	"The year that DATE means. Below 1900 it counts from 1900."
+
+	(anInteger between: 0 and: 9999) ifFalse: [ SFError number signal ].
+	^ anInteger < 1900
+		  ifTrue: [ anInteger + 1900 ]
+		  ifFalse: [ anInteger ]
+]
+
+{ #category : 'computing' }
+SFConventions >> zeroToTheZero [
+
+	^ SFError number withDetail: '0^0 has no value'
 ]

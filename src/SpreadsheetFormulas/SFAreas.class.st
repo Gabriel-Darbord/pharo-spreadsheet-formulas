@@ -32,6 +32,19 @@ SFAreas >> asSFArray [
 	^ SFError value signal: 'several areas are no array'
 ]
 
+{ #category : 'evaluating' }
+SFAreas >> demand [
+	"Compute the cells that are needed first."
+
+	areas do: [ :area | area demand ]
+]
+
+{ #category : 'testing' }
+SFAreas >> isSingleCell [
+
+	^ false
+]
+
 { #category : 'printing' }
 SFAreas >> printOn: aStream [
 

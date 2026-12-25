@@ -26,8 +26,8 @@ SFExcelFileSyntax class >> prefixes [
 
 	^ Prefixes ifNil: [
 			  Prefixes := Dictionary new.
-			  (self laterFunctions substrings: ' ' , String cr , String tab , String lf) do: [ :name | Prefixes at: name put: '_xlfn.' ].
-			  #( 'FILTER' 'SORT' ) do: [ :name | Prefixes at: name put: '_xlfn._xlws.' ].
+			  self laterFunctions substrings do: [ :each | Prefixes at: each put: '_xlfn.' ].
+			  #( 'FILTER' 'SORT' ) do: [ :each | Prefixes at: each put: '_xlfn._xlws.' ].
 			  Prefixes ]
 ]
 

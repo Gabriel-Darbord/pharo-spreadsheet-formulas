@@ -11,3 +11,16 @@ Class {
 	#package : 'SpreadsheetFormulas',
 	#tag : 'Engine'
 }
+
+{ #category : 'accessing' }
+SFCellsNeeded >> cells [
+	"The formula cells whose values are wanted."
+
+	^ cells
+]
+
+{ #category : 'accessing' }
+SFCellsNeeded >> cells: aCollection [
+
+	cells := aCollection
+]

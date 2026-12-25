@@ -53,6 +53,14 @@ SFUnaryNode >> isPostfix [
 	^ operator = $% or: [ operator = $# ]
 ]
 
+{ #category : 'dependencies' }
+SFUnaryNode >> mayAnswerArrayIn: anEvaluation [
+
+	operator = $# ifTrue: [ ^ true ].
+	operator = $@ ifTrue: [ ^ false ].
+	^ operand mayAnswerArrayIn: anEvaluation
+]
+
 { #category : 'accessing' }
 SFUnaryNode >> operand [
 
@@ -85,6 +93,7 @@ SFUnaryNode >> valueIn: anEvaluation [
 	value := operand valueIn: anEvaluation.
 	operator = $@ ifTrue: [ ^ anEvaluation singleValueOf: value ].
 	operator = $# ifTrue: [ ^ anEvaluation spillAreaOf: value ].
+	(operator = $+ and: [ anEvaluation conventions plusKeepsReferences ]) ifTrue: [ ^ value ].
 	^ anEvaluation apply: operator to: (value sfOperandIn: anEvaluation)
 ]
 

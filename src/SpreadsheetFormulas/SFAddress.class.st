@@ -28,6 +28,12 @@ SFAddress class >> columnOf: aString [
 	^ aString inject: 0 into: [ :sum :letter | sum * 26 + letter asUppercase asInteger - 64 ]
 ]
 
+{ #category : 'testing' }
+SFAddress class >> isValidRow: row column: column [
+
+	^ (row between: 1 and: self lastRow) and: [ column between: 1 and: self lastColumn ]
+]
+
 { #category : 'accessing' }
 SFAddress class >> lastColumn [
 

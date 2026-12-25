@@ -15,3 +15,18 @@ Class {
 	#package : 'SpreadsheetFormulas',
 	#tag : 'Engine'
 }
+
+{ #category : 'accessing' }
+SFHost >> nextRandom [
+	"A number from 0, and smaller than 1."
+
+	random ifNil: [ random := Random new ].
+	^ random next
+]
+
+{ #category : 'accessing' }
+SFHost >> now [
+	"The time on the clock of the place, as a DateAndTime."
+
+	^ DateAndTime now
+]

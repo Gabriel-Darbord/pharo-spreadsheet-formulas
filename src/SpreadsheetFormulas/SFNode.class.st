@@ -73,6 +73,27 @@ SFNode >> isOptionalVariable [
 	^ false
 ]
 
+{ #category : 'testing' }
+SFNode >> isSubtotal [
+	"Whether I call SUBTOTAL or AGGREGATE, which leave out the cells of each other."
+
+	^ false
+]
+
+{ #category : 'dependencies' }
+SFNode >> isVolatileIn: anEvaluation [
+	"Whether my value may be another one although no cell changed."
+
+	^ self children anySatisfy: [ :child | child isVolatileIn: anEvaluation ]
+]
+
+{ #category : 'dependencies' }
+SFNode >> mayAnswerArrayIn: anEvaluation [
+	"Whether my value may have more than one cell. It is no error to say yes for a single value: the cell is only computed earlier."
+
+	^ self children anySatisfy: [ :child | child mayAnswerArrayIn: anEvaluation ]
+]
+
 { #category : 'copying' }
 SFNode >> movedBy: aReferenceMove row: row column: column [
 	"The node after the cells that it refers to moved. The row and the column are those of the formula."

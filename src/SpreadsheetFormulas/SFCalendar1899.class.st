@@ -15,11 +15,12 @@ Class {
 { #category : 'accessing' }
 SFCalendar1899 >> firstSerial [
 
-	^ self serialForYear: 1 month: 1 day: 1
+	^ origin negated
 ]
 
 { #category : 'accessing' }
 SFCalendar1899 >> firstYear [
+	"The years before 1 are counted too, back to the first day of the Julian day numbers."
 
-	^ 1
+	^ -4712
 ]

@@ -209,6 +209,12 @@ SFArray >> setRows: rowCount columns: columnCount contents: anArray [
 ]
 
 { #category : 'converting' }
+SFArray >> sfAtRow: row column: column [
+
+	^ self broadcastRow: row column: column
+]
+
+{ #category : 'converting' }
 SFArray >> sfNormalized [
 
 	^ self class rows: rows columns: columns contents: (contents collect: [ :value | value sfNormalized ])
@@ -216,13 +222,11 @@ SFArray >> sfNormalized [
 
 { #category : 'converting' }
 SFArray >> sfOperandIn: anEvaluation [
+	"An array with one value is this value. A larger one stays an array, also in a formula that gives a single value."
 
 	^ contents size = 1
 		  ifTrue: [ contents first ]
-		  ifFalse: [
-				  anEvaluation isArrayMode
-					  ifTrue: [ self ]
-					  ifFalse: [ contents first ] ]
+		  ifFalse: [ self ]
 ]
 
 { #category : 'converting' }

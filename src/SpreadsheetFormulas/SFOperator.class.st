@@ -41,7 +41,7 @@ SFOperator class >> for: aString [
 	^ self all at: aString
 ]
 
-{ #category : 'accessing' }
+{ #category : 'class initialization' }
 SFOperator class >> reset [
 
 	<script>

@@ -13,3 +13,22 @@ Class {
 	#package : 'SpreadsheetFormulas',
 	#tag : 'Engine'
 }
+
+{ #category : 'instance creation' }
+SFFixedHost class >> now: aDateAndTime seed: anInteger [
+
+	^ self new setNow: aDateAndTime seed: anInteger
+]
+
+{ #category : 'accessing' }
+SFFixedHost >> now [
+
+	^ now
+]
+
+{ #category : 'initialization' }
+SFFixedHost >> setNow: aDateAndTime seed: anInteger [
+
+	now := aDateAndTime.
+	random := Random seed: anInteger
+]

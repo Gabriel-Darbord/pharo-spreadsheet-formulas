@@ -266,7 +266,7 @@ SFTextNumberReader >> timeFrom: someTokens [
 			parts addAll: #( '.' '0' ).
 			pattern := '9:9:9.9' ].
 	pattern = '9:9:9.9' ifFalse: [ ^ nil ].
-	hours := (parts at: 1) asInteger.
+	hours := parts first asInteger.
 	half ifNotNil: [
 			hours > 12 ifTrue: [ ^ nil ].
 			hours := hours \\ 12.

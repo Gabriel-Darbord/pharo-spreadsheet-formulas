@@ -71,13 +71,40 @@ SFCallNode >> declaredVariables [
 				         name = 'LAMBDA'
 					         ifTrue: [ arguments allButLast ]
 					         ifFalse: [ #(  ) ] ].
-	^ (nodes collect: [ :node | node variableName ]) asArray reject: [ :each | each isNil ]
+	^ (nodes collect: [ :node | node variableName ] as: Array) reject: [ :each | each isNil ]
 ]
 
 { #category : 'testing' }
 SFCallNode >> isCallable [
 
 	^ true
+]
+
+{ #category : 'testing' }
+SFCallNode >> isSubtotal [
+
+	^ name = 'SUBTOTAL' or: [ name = 'AGGREGATE' ]
+]
+
+{ #category : 'dependencies' }
+SFCallNode >> isVolatileIn: anEvaluation [
+
+	| function found |
+	(super isVolatileIn: anEvaluation) ifTrue: [ ^ true ].
+	function := anEvaluation workbook library functionNamed: name.
+	function ifNotNil: [ ^ function isVolatile ].
+	found := false.
+	(anEvaluation workbook definitionNamed: name onSheet: anEvaluation sheet) ifNotNil: [ :definition |
+		anEvaluation withoutRepeating: definition do: [ found := definition node isVolatileIn: anEvaluation ] ].
+	^ found
+]
+
+{ #category : 'dependencies' }
+SFCallNode >> mayAnswerArrayIn: anEvaluation [
+
+	| function |
+	function := anEvaluation workbook library functionNamed: name.
+	^ function isNil or: [ function mayAnswerArrayWithNodes: arguments in: anEvaluation ]
 ]
 
 { #category : 'accessing' }

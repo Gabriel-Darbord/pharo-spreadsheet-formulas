@@ -14,7 +14,7 @@ SFOpenFormulaParser >> areaOn: aPrefix from: first to: second [
 	"`[$January.B2:$March.B2]` is one cell of several sheets."
 
 	| extent |
-	extent := first at: 1.
+	extent := first first.
 	extent == #cells ifTrue: [
 			| last |
 			last := second ifNotNil: [ second at: 2 ].
@@ -24,10 +24,25 @@ SFOpenFormulaParser >> areaOn: aPrefix from: first to: second [
 				  first: (first at: 2)
 				  last: last
 				  extent: #cells ].
-	(second isNotNil and: [ (second at: 1) == extent ]) ifFalse: [ self fail: 'This is no reference' ].
+	(second isNotNil and: [ second first == extent ]) ifFalse: [ self fail: 'This is no reference' ].
 	^ extent == #columns
 		  ifTrue: [ SFAreaNode columns: (first at: 2) to: (second at: 2) sheets: aPrefix ]
 		  ifFalse: [ SFAreaNode rows: (first at: 2) to: (second at: 2) sheets: aPrefix ]
+]
+
+{ #category : 'arrays' }
+SFOpenFormulaParser >> arrayElement [
+	"A value may be missing between two separators."
+
+	^ (self try: [
+			   | space |
+			   space := self spaces.
+			   ({
+				    $}.
+				    syntax columnSeparator.
+				    syntax rowSeparator } includes: self peek)
+				   ifTrue: [ (SFLiteralNode value: nil text: '') space: space ]
+				   ifFalse: [ nil ] ]) ifNil: [ super arrayElement ]
 ]
 
 { #category : 'references' }
@@ -78,12 +93,14 @@ SFOpenFormulaParser >> errorLiteral [
 		  ifFalse: [ super errorLiteral ]
 ]
 
-{ #category : 'references' }
+{ #category : 'parsing' }
 SFOpenFormulaParser >> nameFrom: aString [
-	"`$Sales.Rate` is a name of one sheet."
+	"`$Sales.Rate` is a name of one sheet. LibreOffice also reads an address without brackets."
 
 	| dot |
-	aString first == $$ ifFalse: [ ^ syntax nameOn: nil name: aString ].
+	aString first == $$ ifFalse: [
+			(self addressFrom: aString) ifNotNil: [ :address | ^ SFAreaNode sheets: nil first: address last: nil extent: #cells ].
+			^ syntax nameOn: nil name: aString ].
 	dot := aString indexOf: $. ifAbsent: [ ^ SFNameNode name: aString ].
 	^ SFNameNode sheets: (SFSheetPrefix named: (aString copyFrom: 2 to: dot - 1)) name: (aString allButFirst: dot)
 ]
@@ -98,7 +115,7 @@ SFOpenFormulaParser >> nameOnQuotedSheet [
 	^ SFNameNode sheets: prefix name: self word
 ]
 
-{ #category : 'references' }
+{ #category : 'operands' }
 SFOpenFormulaParser >> named [
 
 	| word |
@@ -166,9 +183,11 @@ SFOpenFormulaParser >> referenceOperatorAfter: aNode space: aString [
 
 { #category : 'private' }
 SFOpenFormulaParser >> skipPrefix [
-	"`of:=1` is a formula of OpenDocument. Without the equal sign it is an error value."
+	"`of:=1` is a formula of OpenDocument. Without the equal sign it is an error value. LibreOffice also writes and reads `of:==1`."
 
-	(self isAt: 'of:') ifTrue: [ position := position + 3 ].
+	(self isAt: 'of:') ifFalse: [ ^ super skipPrefix ].
+	position := position + 3.
+	super skipPrefix.
 	super skipPrefix
 ]
 

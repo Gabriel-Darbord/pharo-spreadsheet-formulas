@@ -22,7 +22,7 @@ Class {
 SFTableNode class >> optionalVariable: aString [
 	"A parameter of LAMBDA that may stay without a value."
 
-	^ self table: nil content: aString text: '[' , aString , ']'
+	^ self table: nil content: aString text: (String streamContents: [ :stream | stream << '[' << aString << ']' ])
 ]
 
 { #category : 'constants' }
@@ -109,6 +109,12 @@ SFTableNode >> itemFrom: aStream [
 SFTableNode >> lastColumn [
 
 	^ lastColumn
+]
+
+{ #category : 'dependencies' }
+SFTableNode >> mayAnswerArrayIn: anEvaluation [
+
+	^ (rowItems includes: #thisRow) not or: [ lastColumn isNotNil or: [ firstColumn isNil ] ]
 ]
 
 { #category : 'private' }

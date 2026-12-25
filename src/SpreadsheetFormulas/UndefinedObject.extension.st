@@ -1,6 +1,19 @@
 Extension { #name : 'UndefinedObject' }
 
 { #category : '*SpreadsheetFormulas' }
+UndefinedObject >> sfAtRow: row column: column [
+	"A single value is the same everywhere in an array."
+
+	^ self
+]
+
+{ #category : '*SpreadsheetFormulas' }
+UndefinedObject >> sfCellValueWith: someConventions [
+
+	^ self
+]
+
+{ #category : '*SpreadsheetFormulas' }
 UndefinedObject >> sfLogicalIn: anEvaluation [
 
 	^ false

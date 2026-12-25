@@ -87,6 +87,17 @@ SFDecimal >> digits [
 	^ digits
 ]
 
+{ #category : 'converting' }
+SFDecimal >> digitsWithPlaces: places [
+	"All digits without a point: the last ones, as many as the places, come after it. At least one comes before it."
+
+	| written |
+	written := exponent + places >= 0
+		ifTrue: [ digits * (10 raisedTo: exponent + places) ]
+		ifFalse: [ digits // (10 raisedTo: (exponent + places) negated) ].
+	^ written printPaddedWith: $0 to: places + 1
+]
+
 { #category : 'accessing' }
 SFDecimal >> exponent [
 
@@ -162,6 +173,13 @@ SFDecimal >> roundedToPlaces: places [
 	"Round to this many places after the point, halves away from zero. A negative number rounds to tens, hundreds, and so on."
 
 	^ self shiftedToPlaces: places rounding: [ :number :divisor | number + (divisor // 2) // divisor ]
+]
+
+{ #category : 'converting' }
+SFDecimal >> scaledBy: power [
+	"The number multiplied by a power of ten."
+
+	^ self class negative: isNegative digits: digits exponent: exponent + power
 ]
 
 { #category : 'printing' }

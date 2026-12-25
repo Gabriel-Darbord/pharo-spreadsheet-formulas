@@ -234,7 +234,7 @@ SFSyntax >> withoutPrefix: aString [
 
 	(aString beginsWith: '_XL') ifFalse: [ ^ aString ].
 	(aString beginsWith: '_XLFN._XLWS.') ifTrue: [ ^ aString allButFirst: 12 ].
-	#( '_XLFN.' '_XLWS.' '_XLPM.' '_XLUDF.' )
+	#( '_XLFN.' '_XLWS.' '_XLPM.' '_XLUDF.' '_XLETA.' )
 		detect: [ :each | aString beginsWith: each ]
 		ifFound: [ :each | ^ aString allButFirst: each size ].
 	^ aString

@@ -51,6 +51,23 @@ SFNameNode >> definitionIn: anEvaluation [
 	^ (sheet ifNil: [ anEvaluation workbook ] ifNotNil: [ sheet workbook ]) definitionNamed: name onSheet: sheet
 ]
 
+{ #category : 'dependencies' }
+SFNameNode >> isVolatileIn: anEvaluation [
+
+	| found |
+	found := false.
+	(self definitionIn: anEvaluation) ifNotNil: [ :definition |
+		anEvaluation withoutRepeating: definition do: [ found := definition node isVolatileIn: anEvaluation ] ].
+	^ found
+]
+
+{ #category : 'dependencies' }
+SFNameNode >> mayAnswerArrayIn: anEvaluation [
+	"A variable may be anything."
+
+	^ true
+]
+
 { #category : 'accessing' }
 SFNameNode >> name [
 
@@ -77,7 +94,9 @@ SFNameNode >> valueIn: anEvaluation [
 	sheets ifNil: [ anEvaluation variableNamed: name ifPresent: [ :value | ^ value ] ].
 	definition := self definitionIn: anEvaluation.
 	definition ifNotNil: [ ^ anEvaluation valueOfName: definition ].
-	sheets ifNil: [ (anEvaluation workbook tableNamed: name) ifNotNil: [ :table | ^ table dataArea ] ].
+	sheets ifNil: [
+			(anEvaluation workbook tableNamed: name) ifNotNil: [ :table | ^ table dataArea ].
+			(anEvaluation workbook library functionNamed: (SFSyntax openFormula withoutAnyPrefix: name asUppercase)) ifNotNil: [ :function | ^ SFFunctionValue on: function ] ].
 	^ SFError unknownName withDetail: name , ' is not a name of this workbook'
 ]
 

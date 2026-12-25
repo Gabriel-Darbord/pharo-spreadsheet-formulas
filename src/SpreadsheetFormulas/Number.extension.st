@@ -1,6 +1,20 @@
 Extension { #name : 'Number' }
 
 { #category : '*SpreadsheetFormulas' }
+Number >> sfAtRow: row column: column [
+	"A single value is the same everywhere in an array."
+
+	^ self
+]
+
+{ #category : '*SpreadsheetFormulas' }
+Number >> sfCellValueWith: someConventions [
+	"The value for a formula when I am the content of a cell."
+
+	^ self asFloat
+]
+
+{ #category : '*SpreadsheetFormulas' }
 Number >> sfLogicalIn: anEvaluation [
 
 	^ self ~= 0
