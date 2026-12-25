@@ -4,9 +4,6 @@ I am the way in which a file of OpenDocument holds formulas: `of:=SUM([$Sales.A1
 Class {
 	#name : 'SFOpenFormulaSyntax',
 	#superclass : 'SFSyntax',
-	#classVars : [
-		'Names'
-	],
 	#classInstVars : [
 		'names'
 	],

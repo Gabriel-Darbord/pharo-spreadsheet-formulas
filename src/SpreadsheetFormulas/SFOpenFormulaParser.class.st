@@ -160,7 +160,7 @@ SFOpenFormulaParser >> prefixOf: book from: first to: second [
 SFOpenFormulaParser >> reference [
 	"Read `[.A1]`, `[$Sales.A1:.B2]`, `['file:///Other.ods'#$Sales.A1]` and the like."
 
-	| start end book first second |
+	| start book first second |
 	start := position.
 	self expect: $[.
 	book := self workbook.

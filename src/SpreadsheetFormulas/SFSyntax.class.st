@@ -9,9 +9,6 @@ I am a way to write formulas. I know the separators, the names of the functions 
 Class {
 	#name : 'SFSyntax',
 	#superclass : 'Object',
-	#classVars : [
-		'LettersOfColumns'
-	],
 	#classInstVars : [
 		'default'
 	],

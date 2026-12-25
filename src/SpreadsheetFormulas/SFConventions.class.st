@@ -17,9 +17,6 @@ Class {
 		'matchesWholeCells',
 		'isCaseSensitive'
 	],
-	#classVars : [
-		'Default'
-	],
 	#category : 'SpreadsheetFormulas-Conventions',
 	#package : 'SpreadsheetFormulas',
 	#tag : 'Conventions'

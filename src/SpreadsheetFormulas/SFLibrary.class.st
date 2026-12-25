@@ -5,16 +5,13 @@ I am the set of functions that the formulas of a workbook can call.
 	SFLibrary default at: 'XLOOKUP'.
 	SFLibrary default copy add: (SFFunction signature: 'TWICE(number:number)' do: [ :number | number * 2 ]); yourself
 
-I find the functions of this library through the pragma `formula:` in the subclasses of `SFFunctions`. `asMarkdown` writes them as a table, which is docs/functions.md.
+I find the functions of this library through the pragma `formula:` in the subclasses of `SFFunctions`. The page docs/functions.md lists them.
 "
 Class {
 	#name : 'SFLibrary',
 	#superclass : 'Object',
 	#instVars : [
 		'functions'
-	],
-	#classVars : [
-		'Default'
 	],
 	#classInstVars : [
 		'default'

@@ -41,6 +41,17 @@ SFChecks >> edits [
 ]
 
 { #category : 'comparisons' }
+SFChecks >> examples [
+	"The examples and the tables of the documentation."
+
+	| check |
+	check := SFExamplesCheck new.
+	{ (folder / 'README.md') } , (folder / 'docs') files do: [ :file |
+		file basename = 'functions.md' ifFalse: [ check runPage: file basename text: file contents ] ].
+	^ check
+]
+
+{ #category : 'comparisons' }
 SFChecks >> faults [
 	"The planted faults, each of which one of the comparisons must find."
 

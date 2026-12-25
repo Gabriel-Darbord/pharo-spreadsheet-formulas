@@ -19,9 +19,9 @@ Class {
 
 { #category : 'accessing' }
 SFFunctionsPage >> families [
-	"The classes that define functions, each one a section of the page."
+	"The classes that define functions, each one a section of the page. They are sorted, because the order of the subclasses is not the same in every image."
 
-	^ SFFunctions allSubclasses select: [ :each | each package name = 'SpreadsheetFormulas' ]
+	^ (SFFunctions allSubclasses select: [ :each | each package name = 'SpreadsheetFormulas' ]) sorted: #category ascending
 ]
 
 { #category : 'initialization' }

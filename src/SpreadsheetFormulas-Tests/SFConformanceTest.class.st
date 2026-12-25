@@ -47,6 +47,38 @@ SFConformanceTest >> testEditsComputeTheSame [
 ]
 
 { #category : 'tests' }
+SFConformanceTest >> testExamplesNeedAResult [
+
+	self deny: (SFExamplesCheck new
+			 runPage: 'page' text: 'No example.';
+			 isGood)
+]
+
+{ #category : 'tests' }
+SFConformanceTest >> testExamplesOfAPage [
+
+	| check |
+	check := SFExamplesCheck new.
+	check runPage: 'page' text: (String lf join:
+			 { '```smalltalk'. 'book := SFWorkbook new.'. '(book valueOf: ''=6*7''). "42.0"'. '(book valueOf: ''=6*8''). "47.0"'.
+			 '```' }).
+	self deny: check isGood.
+	self assertCollection: check failures hasSameElements: { 'page: 48.0 and not 47.0' }
+]
+
+{ #category : 'tests' }
+SFConformanceTest >> testExamplesOfATable [
+
+	| check |
+	check := SFExamplesCheck new.
+	check
+		runPage: 'page'
+		text: (String lf join: { '| Cell | Content |'. '| --- | --- |'. '| `A1` | `"5"` |'. ''. '| Formula | Excel | LibreOffice |'.
+				 '| --- | --- | --- |'. '| `=SUM(A1,1)` | `1` | `2` |' }).
+	self assertCollection: check failures hasSameElements: { 'page: =SUM(A1,1) 1 and not =SUM(A1,1) 2' }
+]
+
+{ #category : 'tests' }
 SFConformanceTest >> testFlatFile [
 
 	| text |

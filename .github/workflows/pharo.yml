@@ -1,0 +1,48 @@
+name: Pharo
+
+# The tests and the comparisons on one version of Pharo, for the workflows
+# that call it.
+on:
+  workflow_call:
+    inputs:
+      smalltalk:
+        description: The image, as smalltalkCI names it.
+        type: string
+        required: true
+      libreoffice:
+        description: Whether to compare with LibreOffice on the random sheets.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ inputs.smalltalk }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+        with:
+          smalltalk-image: ${{ inputs.smalltalk }}
+      - run: smalltalkci -s ${{ inputs.smalltalk }}
+        shell: bash
+        timeout-minutes: 15
+      - name: Fetch the data of LibreOffice and Apache POI
+        run: scripts/libreoffice/fetch.sh && scripts/poi/fetch.sh
+      - name: Compare with the stored values, and run the examples
+        run: scripts/check.sh libreOffice poi edits examples
+      - name: Is the table of the functions the one of the code?
+        run: |
+          scripts/pharo.sh "SFChecks new writeFunctionsPage"
+          git diff --exit-code docs/functions.md
+      - name: Compute the random sheets with LibreOffice
+        if: inputs.libreoffice
+        run: |
+          scripts/pharo.sh "SFChecks new writeRandomSheets"
+          scripts/libreoffice/compute.sh
+      - name: Compare the random sheets, and plant the faults
+        if: inputs.libreoffice
+        run: scripts/check.sh random faults
