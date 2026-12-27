@@ -154,6 +154,13 @@ SFRandomSheets >> editIn: aWorkbook [
 	^ place
 ]
 
+{ #category : 'accessing' }
+SFRandomSheets >> expectedWorkbook [
+	"A new workbook that has the right values."
+
+	^ self workbook
+]
+
 { #category : 'private' }
 SFRandomSheets >> fill: aTemplate at: aPlace depth: depth [
 

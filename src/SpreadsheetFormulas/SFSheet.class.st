@@ -225,6 +225,15 @@ SFSheet >> columnCount [
 	^ cells columnCount max: lastSpillColumn
 ]
 
+{ #category : 'accessing' }
+SFSheet >> comesBefore: aSheet [
+	"The order of the sheets, also of those of workbooks that read each other."
+
+	^ workbook == aSheet workbook
+		  ifTrue: [ position < aSheet position ]
+		  ifFalse: [ workbook engine is: workbook before: aSheet workbook ]
+]
+
 { #category : 'private - dependencies' }
 SFSheet >> dependentsOfArea: anArea do: aBlock [
 

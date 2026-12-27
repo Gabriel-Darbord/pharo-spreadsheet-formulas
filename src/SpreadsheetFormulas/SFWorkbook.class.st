@@ -141,6 +141,13 @@ SFWorkbook >> engine [
 	^ engine
 ]
 
+{ #category : 'private' }
+SFWorkbook >> engine: anEngine [
+	"Workbooks that read each other have the same one."
+
+	engine := anEngine
+]
+
 { #category : 'sheets' }
 SFWorkbook >> firstSheet [
 	"A workbook without sheets makes one."
@@ -220,7 +227,7 @@ SFWorkbook >> link: aString to: aWorkbook [
 	"Another workbook, for references such as `[Prices.xlsx]Data!A1`."
 
 	linkedWorkbooks at: aString asLowercase put: aWorkbook.
-	engine definitionsChanged
+	engine linksChanged
 ]
 
 { #category : 'definitions' }
@@ -268,6 +275,19 @@ SFWorkbook >> maximumIterations: anInteger [
 SFWorkbook >> names [
 
 	^ names values
+]
+
+{ #category : 'private' }
+SFWorkbook >> reachableWorkbooks [
+	"I, the workbooks that I read, those that they read, and so on."
+
+	| found position |
+	found := OrderedCollection with: self.
+	position := 1.
+	[ position <= found size ] whileTrue: [
+			(found at: position) linkedWorkbooks do: [ :book | (found includes: book) ifFalse: [ found add: book ] ].
+			position := position + 1 ].
+	^ found
 ]
 
 { #category : 'computing' }
@@ -358,4 +378,11 @@ SFWorkbook >> valueOf: aString [
 SFWorkbook >> valueOfFormula: aFormula [
 
 	^ engine valueOfFormula: aFormula in: (SFEvaluation formula: aFormula sheet: self firstSheet)
+]
+
+{ #category : 'private' }
+SFWorkbook >> workbooksInCircle [
+	"I, and the workbooks that I read and that read me, directly or not."
+
+	^ self reachableWorkbooks select: [ :book | book == self or: [ book reachableWorkbooks includes: self ] ]
 ]

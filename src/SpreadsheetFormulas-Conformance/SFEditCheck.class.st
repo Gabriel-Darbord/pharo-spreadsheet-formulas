@@ -1,11 +1,12 @@
 "
 I change cells of random sheets, one after the other. After each change I compare two workbooks: one that computed only what changed, and a new one that computed everything.
 
-The sheets are those of `SFRandomSheets`, which are also compared with LibreOffice, and those of `SFRandomArrays`, whose arrays fill other cells.
+The sheets are those of `SFRandomSheets`, which are also compared with LibreOffice, those of `SFRandomArrays`, whose arrays fill other cells, and those of `SFRandomLinks`, which are in two linked workbooks. The new workbook for the last ones has both sheets, and no link.
 
 ```smalltalk
 SFEditCheck new runFrom: 1 to: 10 edits: 20; failures
 ```
+
 "
 Class {
 	#name : 'SFEditCheck',
@@ -23,7 +24,7 @@ Class {
 SFEditCheck >> compare: aWorkbook with: someSheets after: aPlace [
 
 	| other |
-	other := someSheets workbook.
+	other := someSheets expectedWorkbook.
 	other compute.
 	someSheets places do: [ :place |
 			| value expected |
@@ -74,7 +75,8 @@ SFEditCheck >> initialize [
 	count := 0.
 	makers := {
 		          SFRandomSheets.
-		          SFRandomArrays }
+		          SFRandomArrays.
+		          SFRandomLinks }
 ]
 
 { #category : 'testing' }
@@ -85,7 +87,7 @@ SFEditCheck >> isGood [
 
 { #category : 'accessing' }
 SFEditCheck >> makers: someClasses [
-	"The classes that make the sheets: SFRandomSheets, SFRandomArrays, or both."
+	"The classes that make the sheets: SFRandomSheets, SFRandomArrays, SFRandomLinks, or some of them."
 
 	makers := someClasses
 ]

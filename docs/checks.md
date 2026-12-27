@@ -9,7 +9,7 @@ LibreOffice and Excel. No expected value of them was written by hand.
 | `libreOffice` | The function tests of LibreOffice, with the conventions of LibreOffice. |
 | `poi` | Workbooks of Apache POI, with the values that Excel stored, and the conventions of Excel. |
 | `random` | Random sheets, with the values that LibreOffice computes for them. |
-| `edits` | The same random sheets, and others with arrays that spill, with 20 random edits each: what computes only the changes, with what computes everything. |
+| `edits` | The same random sheets, others with arrays that spill, and linked workbooks, with 20 random edits each: what computes only the changes, with what computes everything. |
 | `faults` | Faults that are put into the library on purpose. One of the other checks must find each. |
 | `examples` | The examples and tables of this documentation. |
 
@@ -124,6 +124,10 @@ cells, and their formulas also find cells with `OFFSET`, `INDIRECT`, a name or
 `A1#`. LibreOffice has no arrays that fill cells by themselves, so it cannot
 compute these sheets.
 
+`SFRandomLinks` puts each of these two sheets into a workbook of its own. The
+two workbooks read each other, or only the first one reads the second. Their
+values must be those of one workbook with both sheets.
+
 ## The faults
 
 `SFPlantedFault` puts each of these faults into the library, and the check
@@ -133,7 +137,8 @@ compute these sheets.
 - the wrong order of errors;
 - the calendar of LibreOffice for Excel, which has no 29 February 1900;
 - the calendar of Excel for LibreOffice;
-- an array that is not computed again when it changed what it reads itself.
+- an array that is not computed again when it changed what it reads itself;
+- a change in another workbook that nobody sees.
 
 ## The table of the functions
 

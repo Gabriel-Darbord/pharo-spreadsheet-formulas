@@ -9,15 +9,17 @@ The search is the one of Tarjan for strongly connected components. A cell that n
 
 An array that fills other cells may change what it reads itself. Then the values could depend on the edits that came before. So I forget all values, and compute from scratch: what a new workbook shows is always the right answer. An array that needs a cell that it fills is a circle.
 
-Each workbook has its own engine. I count my changes, and an engine that reads my workbook compares the count with the one that it saw last.
+Workbooks that read each other, directly or not, share one engine. I compute them as if their sheets were in one workbook.
+
+Any other workbook has an engine of its own. I count my changes, and an engine that reads my workbooks compares the count with the one that it saw last.
 
 	book engine computationCount ""how many formulas were computed until now""
+
 "
 Class {
 	#name : 'SFEngine',
 	#superclass : 'Object',
 	#instVars : [
-		'workbook',
 		'volatileCells',
 		'spillingCells',
 		'component',
@@ -33,7 +35,8 @@ Class {
 		'isFromScratch',
 		'storingCell',
 		'repeatedCells',
-		'circle'
+		'circle',
+		'workbooks'
 	],
 	#category : 'SpreadsheetFormulas-Engine',
 	#package : 'SpreadsheetFormulas',
@@ -43,7 +46,14 @@ Class {
 { #category : 'instance creation' }
 SFEngine class >> on: aWorkbook [
 
-	^ self new setWorkbook: aWorkbook
+	^ self onAll: { aWorkbook }
+]
+
+{ #category : 'instance creation' }
+SFEngine class >> onAll: someWorkbooks [
+	"For workbooks that read each other."
+
+	^ self new setWorkbooks: someWorkbooks
 ]
 
 { #category : 'links' }
@@ -122,12 +132,12 @@ SFEngine >> computeAll [
 	| rounds |
 	self prepare.
 	rounds := 0.
-	workbook sheets do: [ :sheet | self compute: sheet allDirtyCells ].
+	self sheets do: [ :sheet | self compute: sheet allDirtyCells ].
 	[
 		self settleSpills.
-		(workbook sheets anySatisfy: [ :sheet | sheet hasDirtyCells ]) and: [ rounds < self maximumRounds ] ] whileTrue: [
+		(self sheets anySatisfy: [ :sheet | sheet hasDirtyCells ]) and: [ rounds < self maximumRounds ] ] whileTrue: [
 			rounds := rounds + 1.
-			workbook sheets do: [ :sheet | self compute: sheet allDirtyCells ] ]
+			self sheets do: [ :sheet | self compute: sheet allDirtyCells ] ]
 ]
 
 { #category : 'dependencies' }
@@ -169,8 +179,8 @@ SFEngine >> connectAll [
 	spillingCells := OrderedCollection new.
 	linkedCells := IdentitySet new.
 	circularCells := IdentitySet new.
-	workbook sheets do: [ :sheet | sheet forgetDependencies ].
-	workbook sheets do: [ :sheet | sheet formulaCellsDo: [ :cell | self connect: cell ] ]
+	self sheets do: [ :sheet | sheet forgetDependencies ].
+	self sheets do: [ :sheet | sheet formulaCellsDo: [ :cell | self connect: cell ] ]
 ]
 
 { #category : 'dependencies' }
@@ -234,7 +244,7 @@ SFEngine >> evaluateAgain: aFormulaCell [
 SFEngine >> evaluateCircle: cells [
 	"Answer nil, or the cells that are needed first. A circle through the cells that an array fills is one for good: without its values the array would only begin again."
 
-	workbook isIterative ifTrue: [ ^ self iterateOver: (cells sorted: [ :a :b | a comesBefore: b ]) ].
+	(self iterativeWorkbookOf: cells) ifNotNil: [ ^ self iterateOver: (cells sorted: [ :a :b | a comesBefore: b ]) ].
 	(cells anySatisfy: [ :cell | cell spillArea isNotNil and: [ cell formula area isNil ] ]) ifTrue: [
 			self startFromScratch.
 			circularCells addAll: cells ].
@@ -346,6 +356,12 @@ SFEngine >> initialize [
 	computationCount := 0
 ]
 
+{ #category : 'accessing' }
+SFEngine >> is: aWorkbook before: anotherWorkbook [
+
+	^ (workbooks indexOf: aWorkbook) < (workbooks indexOf: anotherWorkbook)
+]
+
 { #category : 'spilling' }
 SFEngine >> is: anArea freeFor: aFormulaCell [
 	"Whether no contents are in the area. Of two arrays that want the same cell, the first one in the order of the sheet gets it."
@@ -373,7 +389,7 @@ SFEngine >> isComputing [
 { #category : 'links' }
 SFEngine >> isLocal: anArea [
 
-	^ anArea sheet workbook == workbook
+	^ anArea sheet workbook engine == self
 ]
 
 { #category : 'circles' }
@@ -396,27 +412,45 @@ SFEngine >> iterateOver: cells [
 			isFinished ifFalse: [ cells with: before do: [ :cell :value | cell result == value ifFalse: [ self store: value in: cell ] ] ].
 			circle := nil.
 			cells do: [ :cell | cell isDirty: true ] ].
-	linkedCells ifNotEmpty: [ seenLinks := self linkState ].
 	^ needed
+]
+
+{ #category : 'circles' }
+SFEngine >> iterativeWorkbookOf: cells [
+	"The one that says how often the circle is computed, or nil when none of its workbooks allows it."
+
+	^ workbooks
+		  detect: [ :book | book isIterative and: [ cells anySatisfy: [ :cell | cell sheet workbook == book ] ] ]
+		  ifNone: [ nil ]
 ]
 
 { #category : 'links' }
 SFEngine >> linkState [
-	"The workbooks that mine can reach, each with the count of its changes."
+	"The workbooks of other engines that mine can reach, each engine with the count of its changes."
 
-	| seen waiting |
-	seen := IdentitySet new.
-	waiting := OrderedCollection withAll: workbook linkedWorkbooks.
 	^ Array streamContents: [ :stream |
-			  [ waiting isEmpty ] whileFalse: [
-					  | book |
-					  book := waiting removeFirst.
-					  (seen includes: book) ifFalse: [
-							  seen add: book.
+			  workbooks first reachableWorkbooks do: [ :book |
+					  book engine == self ifFalse: [
 							  stream
-								  nextPut: book;
-								  nextPut: book engine changeCount.
-							  waiting addAll: book linkedWorkbooks ] ] ]
+								  nextPut: book engine;
+								  nextPut: book engine changeCount ] ] ]
+]
+
+{ #category : 'links' }
+SFEngine >> linksChanged [
+	"A workbook of mine reads another one now, or no more. Workbooks that read each other get one engine. The others get one each."
+
+	| waiting |
+	self definitionsChanged.
+	waiting := OrderedCollection withAll: workbooks.
+	[ waiting isEmpty ] whileFalse: [
+			| books |
+			books := waiting first workbooksInCircle.
+			waiting removeAllFoundIn: books.
+			(books hasEqualElements: workbooks) ifFalse: [
+					| engine |
+					engine := self class onAll: books.
+					books do: [ :book | book engine: engine ] ] ]
 ]
 
 { #category : 'changes' }
@@ -514,7 +548,7 @@ SFEngine >> needArea: anArea [
 
 { #category : 'private' }
 SFEngine >> neededBy: aBlock [
-	"The cells that the block could not read, or nil when it went to its end. Cells of another workbook are for the engine that waits there."
+	"The cells that the block could not read, or nil when it went to its end. They are always mine: another engine never computes a workbook that reads mine and that mine reads."
 
 	| before |
 	before := isComputing.
@@ -524,20 +558,17 @@ SFEngine >> neededBy: aBlock [
 			  aBlock value.
 			  nil ]
 			  on: SFCellsNeeded
-			  do: [ :needed |
-					  needed cells first sheet workbook == workbook
-						  ifTrue: [ needed return: needed cells ]
-						  ifFalse: [ needed pass ] ] ] ensure: [ isComputing := before ]
+			  do: [ :needed | needed return: needed cells ] ] ensure: [ isComputing := before ]
 ]
 
 { #category : 'circles' }
 SFEngine >> neededInIterationOver: cells [
-	"A circle may go through another workbook, which must see the new values in each round."
 
+	| workbook |
+	workbook := self iterativeWorkbookOf: cells.
 	workbook maximumIterations timesRepeat: [
 			| change |
 			change := 0.0.
-			linkedCells ifNotEmpty: [ changeCount := changeCount + 1 ].
 			cells do: [ :cell |
 					| before |
 					before := cell value.
@@ -614,9 +645,9 @@ SFEngine >> setCircular: aFormulaCell [
 ]
 
 { #category : 'initialization' }
-SFEngine >> setWorkbook: aWorkbook [
+SFEngine >> setWorkbooks: someWorkbooks [
 
-	workbook := aWorkbook
+	workbooks := someWorkbooks
 ]
 
 { #category : 'computing' }
@@ -640,11 +671,17 @@ SFEngine >> settleSpills [
 	isFromScratch := false
 ]
 
+{ #category : 'accessing' }
+SFEngine >> sheets [
+
+	^ workbooks flatCollect: [ :book | book sheets ] as: Array
+]
+
 { #category : 'spilling' }
 SFEngine >> startFromScratch [
 	"The values may depend on the edits that came before. Forget them, unless there were none. With iteration they always depend on what was there."
 
-	(isFromScratch or: [ workbook isIterative ]) ifFalse: [ isConnected := false ]
+	(isFromScratch or: [ workbooks anySatisfy: [ :book | book isIterative ] ]) ifFalse: [ isConnected := false ]
 ]
 
 { #category : 'spilling' }
@@ -682,4 +719,11 @@ SFEngine >> valueOfFormula: aFormula in: anEvaluation [
 		needed := self neededBy: [ ^ anEvaluation cellValueOfFormula: aFormula ].
 		self compute: needed.
 		self settleSpills ] repeat
+]
+
+{ #category : 'accessing' }
+SFEngine >> workbooks [
+	"One workbook, or several that read each other."
+
+	^ workbooks
 ]

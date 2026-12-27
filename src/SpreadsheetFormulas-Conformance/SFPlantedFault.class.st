@@ -46,7 +46,12 @@ SFPlantedFault class >> all [
 			   named: 'an array that keeps its old size'
 			   in: SFEngine >> #repeatCells
 			   replace: 'repeatedCells ifEmpty: [ ^ self ]'
-			   by: 'true ifTrue: [ ^ self ]') }
+			   by: 'true ifTrue: [ ^ self ]').
+		  (self
+			   named: 'a change in another workbook that nobody sees'
+			   in: SFEngine >> #followLinks
+			   replace: 'state = seenLinks ifTrue: [ ^ self ]'
+			   by: 'state = seenLinks ifFalse: [ ^ self ]') }
 ]
 
 { #category : 'instance creation' }

@@ -17,6 +17,28 @@ SFSheetTest >> testFormulaIsWrittenBack [
 ]
 
 { #category : 'tests' }
+SFSheetTest >> testLinkIsReplaced [
+	"The two workbooks read each other no more, and each has its own engine again."
+
+	| other third data |
+	other := SFWorkbook new.
+	data := other addSheet: 'Data'.
+	third := SFWorkbook new.
+	(third addSheet: 'Data') at: 'A1' put: 5.
+	book link: 'other.xlsx' to: other.
+	other link: 'mine.xlsx' to: book.
+	self assert: other engine identicalTo: book engine.
+	data at: 'A1' put: '=[mine.xlsx]Data!A1+1'.
+	sheet at: 'A1' put: '=[other.xlsx]Data!A1+1'.
+	self assert: (sheet valueAt: 'A1') code equals: '#CIRCULAR!'.
+	other link: 'mine.xlsx' to: third.
+	self deny: other engine equals: book engine.
+	self assert: (sheet valueAt: 'A1') equals: 7.
+	third at: 'Data!A1' put: 6.
+	self assert: (sheet valueAt: 'A1') equals: 8
+]
+
+{ #category : 'tests' }
 SFSheetTest >> testLinkedWorkbook [
 
 	| other |
@@ -120,6 +142,33 @@ SFSheetTest >> testLinkedWorkbooksInACircleWithIteration [
 		at: 'A1' put: 1000;
 		at: 'A2' put: '=A1-[other.xlsx]Data!A1'.
 	self assert: ((sheet valueAt: 'A2') closeTo: 1000 / 1.1 precision: 1.0e-6)
+]
+
+{ #category : 'tests' }
+SFSheetTest >> testLinkedWorkbooksWithArrays [
+	"An array of the first workbook reads a cell of the other one, which reads a cell that another array fills."
+
+	| other data readings |
+	other := SFWorkbook new.
+	data := other addSheet: 'Data'.
+	book link: 'other.xlsx' to: other.
+	other link: 'mine.xlsx' to: book.
+	sheet
+		at: 'C3' put: '=SEQUENCE(2)';
+		at: 'B1' put: '=[other.xlsx]Data!B4:B5'.
+	data at: 'B4' put: '=[mine.xlsx]Data!C4*10'.
+	readings := {
+		            [ sheet valueAt: 'B1' ].
+		            [ data valueAt: 'B4' ] }.
+	{
+		readings.
+		readings reversed } do: [ :order |
+			book recalculateAll.
+			order do: [ :reading | self assert: reading value equals: 20 ] ].
+	sheet at: 'C3' put: '=SEQUENCE(2)*3'.
+	readings do: [ :reading | self assert: reading value equals: 60 ].
+	sheet at: 'C4' put: 7.
+	readings do: [ :reading | self assert: reading value equals: 70 ]
 ]
 
 { #category : 'tests' }
@@ -231,6 +280,27 @@ SFSheetTest >> testTable [
 		assert: '=INDEX(Sales[#Headers],2)' gives: 'Amount';
 		assert: '=SUM(Sales[[Amount]:[Tax]])' gives: 36;
 		assert: '=SUM(Sales[Nothing])' isError: '#REF!'
+]
+
+{ #category : 'tests' }
+SFSheetTest >> testThreeLinkedWorkbooksInACircle [
+
+	| second third |
+	second := SFWorkbook new.
+	third := SFWorkbook new.
+	book link: 'second' to: second.
+	second link: 'third' to: third.
+	third link: 'first' to: book.
+	self assert: second engine identicalTo: book engine.
+	self assert: third engine identicalTo: book engine.
+	sheet at: 'A1' put: '=[second]Data!A1+1'.
+	(second addSheet: 'Data') at: 'A1' put: '=SUM([third]Data!A1:A3)'.
+	(third addSheet: 'Data') at: 'A1' put: '=SEQUENCE(3)*[first]Data!B1'.
+	self assert: (sheet valueAt: 'A1') equals: 1.
+	sheet at: 'B1' put: 2.
+	self assert: (sheet valueAt: 'A1') equals: 13.
+	sheet at: 'B1' put: '=A1'.
+	self assert: (sheet valueAt: 'A1') code equals: '#CIRCULAR!'
 ]
 
 { #category : 'tests' }

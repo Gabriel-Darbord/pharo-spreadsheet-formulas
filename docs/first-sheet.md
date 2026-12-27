@@ -83,6 +83,20 @@ sheet at: 'F1:G2' putArrayFormula: '={1,2;3,4}*2'.
 sheet valueAt: 'G2'. "8.0"
 ```
 
+## Links to other workbooks
+
+A formula reads another workbook by the name that `link:to:` gives to it.
+
+```smalltalk
+prices := SFWorkbook new.
+(prices addSheet: 'List') at: 'A1' put: 12.
+book link: 'Prices.xlsx' to: prices.
+book valueOf: '=[Prices.xlsx]List!A1*2'. "24.0"
+```
+
+Two workbooks can also read each other. They are then computed as if their
+sheets were in one workbook.
+
 ## LET and LAMBDA
 
 ```smalltalk

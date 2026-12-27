@@ -69,7 +69,7 @@ SFFormulaCell >> column [
 SFFormulaCell >> comesBefore: aFormulaCell [
 	"The order in which cells take the space that several of them want."
 
-	sheet == aFormulaCell sheet ifFalse: [ ^ sheet position < aFormulaCell sheet position ].
+	sheet == aFormulaCell sheet ifFalse: [ ^ sheet comesBefore: aFormulaCell sheet ].
 	row = aFormulaCell row ifFalse: [ ^ row < aFormulaCell row ].
 	^ column < aFormulaCell column
 ]
