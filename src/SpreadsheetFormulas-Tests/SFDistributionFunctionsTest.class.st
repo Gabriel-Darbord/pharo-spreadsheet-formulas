@@ -10,6 +10,15 @@ Class {
 }
 
 { #category : 'tests' }
+SFDistributionFunctionsTest >> testBetaNearItsEnd [
+	"The exact value was computed with 50 digits. beta must keep all its digits when it is added to alpha."
+
+	self
+		assert: ((book valueOf: '=BETA.DIST(0.999999999999999,60,0.3,FALSE)') / 36060237507.147263 - 1.0) abs < 1.0e-14
+		description: 'the last digits are lost'
+]
+
+{ #category : 'tests' }
 SFDistributionFunctionsTest >> testDiscrete [
 
 	self

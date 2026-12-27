@@ -113,7 +113,8 @@ of the weekend.
 | `=MROUND(5,-2)` | `#NUM!` | `6` | |
 | `=SIN(134217728)` | `#NUM!` | `-0.763403228801981` | Excel refuses angles from 2^27 on. |
 | `=INT(0.9999999999999999)` | `0` | `1` | LibreOffice rounds to 15 digits first. |
-| `=GAMMA.DIST(-1,1,1,TRUE)` | `#NUM!` | `0` | |
+| `=GAMMADIST(-1,1,1,TRUE)` | `#NUM!` | `0` | In LibreOffice the old names accept a number outside the distribution. |
+| `=GAMMA.DIST(-1,1,1,TRUE)` | `#NUM!` | `#NUM!` | The new names refuse it, as Excel does. |
 
 Two numbers are equal for Excel when their first 15 digits are, and for
 LibreOffice when their difference is very small beside them. Both turn the
@@ -134,7 +135,8 @@ LibreOffice only.
 ## Where this library is like neither
 
 - A formula that depends on itself gives `#CIRCULAR!`. Excel shows a window and
-  then 0, LibreOffice gives `Err:522`.
+  then 0, LibreOffice gives `Err:522`. An array that fills a cell which it
+  reads itself depends on itself too.
 - The Bessel functions, and the distributions with a series, are computed to
   the precision of a `Float`. Excel and LibreOffice use approximations with
   fewer digits. `CONVERT` has the exact constants of the units.
@@ -162,4 +164,6 @@ LibreOffice only.
 The lists
 [of LibreOffice](../scripts/libreoffice/known-differences.txt) and
 [of Excel](../scripts/poi/known-differences.txt) have every test that does not
-give the expected value, with the reason.
+give the expected value, with the reason. Another list has the tests of
+LibreOffice where only the [last digits](../scripts/libreoffice/last-digits.txt)
+differ.

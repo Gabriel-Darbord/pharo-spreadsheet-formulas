@@ -41,7 +41,12 @@ SFPlantedFault class >> all [
 			   named: 'a 29 February 1900 for LibreOffice'
 			   in: SFLibreOfficeConventions >> #initialize
 			   replace: 'from1899'
-			   by: 'from1900') }
+			   by: 'from1900').
+		  (self
+			   named: 'an array that keeps its old size'
+			   in: SFEngine >> #repeatCells
+			   replace: 'repeatedCells ifEmpty: [ ^ self ]'
+			   by: 'true ifTrue: [ ^ self ]') }
 ]
 
 { #category : 'instance creation' }

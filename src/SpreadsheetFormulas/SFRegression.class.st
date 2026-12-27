@@ -3,11 +3,14 @@ I find the coefficients of `y = m1*x1 + m2*x2 + ... + b` with the smallest sum o
 
 A column that is a combination of the others gets the coefficient 0.
 
+The errors of the line are small numbers beside y, so rounding would leave few of their digits. I compute them from the first coefficients with twice the digits, and then correct the coefficients with them.
+
 ```smalltalk
 regression := SFRegression columns: #(#(1.0 2.0 3.0)) y: #(3.0 5.0 7.0) hasConstant: true.
 regression coefficients.	""#(2.0)""
 regression constant	""1.0""
 ```
+
 "
 Class {
 	#name : 'SFRegression',
@@ -21,7 +24,11 @@ Class {
 		'triangle',
 		'rotated',
 		'used',
-		'coefficients'
+		'coefficients',
+		'xs',
+		'ys',
+		'constant',
+		'rotatedErrors'
 	],
 	#category : 'SpreadsheetFormulas-Computing',
 	#package : 'SpreadsheetFormulas',
@@ -62,10 +69,6 @@ SFRegression >> coefficients [
 { #category : 'computing' }
 SFRegression >> constant [
 
-	| constant |
-	hasConstant ifFalse: [ ^ 0.0 ].
-	constant := yMean.
-	coefficients with: means do: [ :coefficient :mean | constant := constant - (coefficient * mean) ].
 	^ constant
 ]
 
@@ -78,11 +81,34 @@ SFRegression >> constantError [
 ]
 
 { #category : 'computing' }
+SFRegression >> errorOfRow: row [
+	"y less the value of the line, computed with twice the digits: `rest` has what each step loses."
+
+	| sum rest add |
+	sum := ys at: row.
+	rest := 0.0.
+	add := [ :number |
+		       | next part |
+		       next := sum + number.
+		       part := next - sum.
+		       rest := rest + (sum - (next - part)) + (number - part).
+		       sum := next ].
+	add value: constant negated.
+	used do: [ :index |
+			| coefficient x |
+			coefficient := coefficients at: index.
+			x := (xs at: index) at: row.
+			add value: (coefficient * x) negated.
+			rest := rest - (SFNumerics errorOfProduct: coefficient with: x) ].
+	^ sum + rest
+]
+
+{ #category : 'computing' }
 SFRegression >> errorSum [
 	"The sum of the squares of the errors. What only rounding made is zero."
 
 	| sum |
-	sum := (used size + 1 to: rotated size) inject: 0.0 into: [ :all :row | all + (rotated at: row) squared ].
+	sum := (used size + 1 to: rotatedErrors size) inject: 0.0 into: [ :all :row | all + (rotatedErrors at: row) squared ].
 	^ sum <= (self explainedSum * 1.0e-26)
 		  ifTrue: [ 0.0 ]
 		  ifFalse: [ sum ]
@@ -125,6 +151,25 @@ SFRegression >> lengthOfSolution: aVector [
 ]
 
 { #category : 'computing' }
+SFRegression >> refine [
+	"Correct the line with the line through its errors."
+
+	| errors mean |
+	rotatedErrors := rotated.
+	errors := (1 to: ys size) collect: [ :row | self errorOfRow: row ] as: Array.
+	(errors allSatisfy: [ :each | each isFinite ]) ifFalse: [ ^ self ].
+	mean := self centreOf: errors.
+	rotatedErrors := errors collect: [ :each | each - mean ].
+	used do: [ :index | self apply: (columns at: index) to: rotatedErrors ].
+	constant := constant + mean.
+	(self solutionFor: rotatedErrors) doWithIndex: [ :correction :place |
+			| index |
+			index := used at: place.
+			coefficients at: index put: (coefficients at: index) + correction.
+			constant := constant - (correction * (means at: index)) ]
+]
+
+{ #category : 'computing' }
 SFRegression >> reflect: index [
 	"Make the column zero below its place, unless the others explain it already."
 
@@ -154,29 +199,45 @@ SFRegression >> reflect: index [
 SFRegression >> setColumns: someColumns y: numbers hasConstant: aBoolean [
 
 	hasConstant := aBoolean.
+	xs := someColumns.
+	ys := numbers.
 	means := someColumns collect: [ :each | self centreOf: each ].
 	yMean := self centreOf: numbers.
 	columns := (1 to: someColumns size) collect: [ :index |
 		           (someColumns at: index) collect: [ :each | each - (means at: index) ] as: Array ].
 	y := numbers collect: [ :each | each - yMean ] as: Array.
-	self solve
+	self
+		solve;
+		refine
+]
+
+{ #category : 'computing' }
+SFRegression >> solutionFor: aVector [
+	"Solve the system of the triangle for the rotated vector: one number for each used column."
+
+	| solution |
+	solution := Array new: used size.
+	used size to: 1 by: -1 do: [ :place |
+			| sum |
+			sum := aVector at: place.
+			place + 1 to: used size do: [ :other | sum := sum - (((triangle at: other) at: place) * (solution at: other)) ].
+			solution at: place put: sum / ((triangle at: place) at: place) ].
+	^ solution
 ]
 
 { #category : 'computing' }
 SFRegression >> solve [
 
-	| count |
-	count := columns size.
 	used := OrderedCollection new.
 	triangle := OrderedCollection new.
 	rotated := y copy.
-	1 to: count do: [ :index | self reflect: index ].
-	coefficients := Array new: count withAll: 0.0.
-	used size to: 1 by: -1 do: [ :place |
-			| sum |
-			sum := rotated at: place.
-			place + 1 to: used size do: [ :other | sum := sum - (((triangle at: other) at: place) * (coefficients at: (used at: other))) ].
-			coefficients at: (used at: place) put: sum / ((triangle at: place) at: place) ]
+	1 to: columns size do: [ :index | self reflect: index ].
+	coefficients := Array new: columns size withAll: 0.0.
+	(self solutionFor: rotated) doWithIndex: [ :coefficient :place | coefficients at: (used at: place) put: coefficient ].
+	constant := hasConstant
+		            ifTrue: [ yMean ]
+		            ifFalse: [ 0.0 ].
+	coefficients with: means do: [ :coefficient :mean | constant := constant - (coefficient * mean) ]
 ]
 
 { #category : 'computing' }

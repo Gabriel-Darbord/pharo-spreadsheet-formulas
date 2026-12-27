@@ -1,0 +1,19 @@
+# CURRENT gives the value that LibreOffice has computed so far in the same formula. This library has no such value.
+CURRENT
+
+# The forecasts with exponential smoothing are not offered.
+FORECAST.ETS
+FORECAST.ETS.MULT
+FORECAST.ETS.STAT.MULT
+
+# The function reads a pivot table, and a workbook has none here.
+GETPIVOTDATA
+
+# The function is a macro in the file.
+TESTFUNCBOOL
+TESTFUNCCURR
+TESTFUNCDATE
+TESTFUNCDOUBLE
+TESTFUNCINT
+TESTFUNCLONG
+TESTFUNCSINGLE

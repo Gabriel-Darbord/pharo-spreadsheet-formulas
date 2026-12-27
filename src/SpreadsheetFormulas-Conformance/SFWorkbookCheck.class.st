@@ -51,7 +51,7 @@ SFWorkbookCheck >> checkFormula: aPoint in: aSheet stored: aValue [
 	((self is: (aSheet valueAtRow: aPoint x column: aPoint y) sameAs: aValue) or: [ self isVolatile: aPoint in: aSheet ]) ifTrue: [
 		^ self ].
 	differences at: (self placeOf: aPoint in: aSheet) put: (self describe: aPoint in: aSheet stored: aValue).
-	(self needsMissingFunction: aPoint in: aSheet) ifTrue: [ ^ testsNotOffered add: (self placeOf: aPoint in: aSheet) ].
+	(self needsMissingFunction: aPoint in: aSheet) ifTrue: [ ^ self lack: aPoint in: aSheet ].
 	failures at: (self placeOf: aPoint in: aSheet) put: (self describe: aPoint in: aSheet stored: aValue)
 ]
 
@@ -69,7 +69,7 @@ SFWorkbookCheck >> checkFormulasOf: sheets [
 SFWorkbookCheck >> checkTest: row in: aSheet with: values [
 	"A test that does not pass is a failure, unless a function is not offered, or only the last digits differ."
 
-	| own check |
+	| own check stored |
 	own := row @ 1.
 	check := row @ 3.
 	testCount := testCount + 1.
@@ -78,10 +78,16 @@ SFWorkbookCheck >> checkTest: row in: aSheet with: values [
 		 of: own
 		 in: aSheet
 		 with: values) ifTrue: [ ^ self ].
-	(self needsMissingFunction: own in: aSheet) ifTrue: [ ^ testsNotOffered add: (self placeOf: own in: aSheet) ].
-	(self isClose: check of: own in: aSheet) ifTrue: [ ^ closeTests add: (self placeOf: own in: aSheet) ].
-	failures at: (self placeOf: own in: aSheet) put: (String streamContents: [ :stream |
-				 stream << (self describe: own in: aSheet stored: (values at: own ifAbsent: [ aSheet valueAtRow: row column: 1 ])) << ' '
+	(self needsMissingFunction: own in: aSheet) ifTrue: [ ^ self lack: own in: aSheet ].
+	stored := values at: own ifAbsent: [ aSheet valueAtRow: row column: 1 ].
+	((self
+		  isClose: check
+		  of: own
+		  in: aSheet
+		  stored: stored)
+		 ifTrue: [ closeTests ]
+		 ifFalse: [ failures ]) at: (self placeOf: own in: aSheet) put: (String streamContents: [ :stream |
+				 stream << (self describe: own in: aSheet stored: stored) << ' '
 				 << (self describe: check in: aSheet stored: (values at: check ifAbsent: [ nil ])) ])
 ]
 
@@ -100,7 +106,7 @@ SFWorkbookCheck >> closeTestCount [
 
 { #category : 'accessing' }
 SFWorkbookCheck >> closeTests [
-	"The places of the tests that ask for more than the first 10 digits, where only the last ones differ."
+	"The tests that ask for more than the first 10 digits, where only the last ones differ: the place of each, with a description."
 
 	^ closeTests
 ]
@@ -204,11 +210,14 @@ SFWorkbookCheck >> is: aValue sameAs: storedValue [
 ]
 
 { #category : 'testing' }
-SFWorkbookCheck >> isClose: check of: own in: aSheet [
-	"Many tests round to 12 places a number that is stored with 15 digits, or ask for all 15 digits. When the value has the same 10 first digits as the stored one, only the last ones differ."
+SFWorkbookCheck >> isClose: check of: own in: aSheet stored: storedValue [
+	"Many tests round to 12 places a number that is stored with 15 digits, or ask for all 15 digits. When the value has the same 10 first digits as the stored one, only the last ones differ. When both are equal, something else is wrong."
 
+	| value |
+	value := aSheet valueAtRow: own x column: 1.
 	^ (aSheet valueAtRow: check x column: 3) = false and: [
-		  (aSheet valueAtRow: own x column: 1) isNumber and: [ (self isDifferent: own in: aSheet) not ] ]
+			  value isNumber and: [
+				  storedValue isNumber and: [ value ~= storedValue and: [ (value - storedValue) abs <= (value abs * 1.0e-10) ] ] ] ]
 ]
 
 { #category : 'private' }
@@ -245,6 +254,15 @@ SFWorkbookCheck >> isVolatile: aPoint in: aSheet [
 	| cell |
 	cell := (aSheet formulaCellAtRow: aPoint x column: aPoint y) ifNil: [ aSheet spillAnchorAtRow: aPoint x column: aPoint y ].
 	^ cell isNotNil and: [ cell formula node isVolatileIn: (SFEvaluation cell: cell) ]
+]
+
+{ #category : 'running' }
+SFWorkbookCheck >> lack: aPoint in: aSheet [
+	"Note the function that is missing. The detail of the error begins with its name."
+
+	testsNotOffered
+		at: (self placeOf: aPoint in: aSheet)
+		put: ((aSheet valueAtRow: aPoint x column: aPoint y) detail copyUpTo: Character space)
 ]
 
 { #category : 'accessing' }
@@ -344,8 +362,8 @@ SFWorkbookCheck >> setPlain: aPlainWorkbook folder: aFolderName name: aString [
 	name := aString.
 	failures := OrderedDictionary new.
 	differences := OrderedDictionary new.
-	closeTests := OrderedCollection new.
-	testsNotOffered := OrderedCollection new.
+	closeTests := OrderedDictionary new.
+	testsNotOffered := OrderedDictionary new.
 	testCount := cellCount := textCount := sameTexts := 0
 ]
 
@@ -357,7 +375,7 @@ SFWorkbookCheck >> testCount [
 
 { #category : 'accessing' }
 SFWorkbookCheck >> testsNotOffered [
-	"The places of the tests of functions that this library does not have."
+	"The places of the tests of functions that this library does not have, each with the name of the function."
 
 	^ testsNotOffered
 ]

@@ -5,7 +5,13 @@ I compute all workbooks below a folder and write a report: how many tests and fo
 (SFFolderCheck on: 'plain/libreoffice' asFileReference conventions: [ SFConventions libreOffice ]) run; report
 ```
 
-A list of known differences gives the reason for each test that does not pass. A test that is in no list makes the check fail, and so does a test in the list that passes.
+A test that does not pass must be in a list with the reason. There is a list for each way not to pass:
+- `knownDifferences:` has the tests with another value;
+- `lastDigits:` has the tests where only the last digits differ;
+- `missingFunctions:` has the functions that this library does not have.
+
+A test that is in no list makes the check fail, and so does an entry of a list that is not true any more.
+
 "
 Class {
 	#name : 'SFFolderCheck',
@@ -16,7 +22,9 @@ Class {
 		'checks',
 		'reasons',
 		'problems',
-		'checksEveryFormula'
+		'checksEveryFormula',
+		'digitReasons',
+		'missingReasons'
 	],
 	#category : 'SpreadsheetFormulas-Conformance',
 	#package : 'SpreadsheetFormulas-Conformance'
@@ -43,15 +51,23 @@ SFFolderCheck >> checksEveryFormula: aBoolean [
 ]
 
 { #category : 'computing' }
-SFFolderCheck >> failures [
-	"All tests that do not pass, each with its description."
+SFFolderCheck >> closeTests [
+	"All tests where only the last digits differ, each with its description."
 
-	| all |
-	all := OrderedDictionary new.
-	checks do: [ :check |
-			check failures keysAndValuesDo: [ :place :text |
-				all at: (String streamContents: [ :stream | stream << check name << ' ' << place ]) put: text ] ].
-	^ all
+	^ self testsOf: #closeTests
+]
+
+{ #category : 'private' }
+SFFolderCheck >> entriesOf: aDictionary without: tests [
+
+	^ aDictionary keys reject: [ :key | tests includesKey: key ]
+]
+
+{ #category : 'computing' }
+SFFolderCheck >> failures [
+	"All tests with another value, each with its description."
+
+	^ self testsOf: #failures
 ]
 
 { #category : 'computing' }
@@ -61,19 +77,25 @@ SFFolderCheck >> isGood [
 	^ checks isNotEmpty and: [ problems isEmpty and: [ self unexpectedFailures isEmpty and: [ self unexpectedPasses isEmpty ] ] ]
 ]
 
-{ #category : 'computing' }
+{ #category : 'accessing' }
 SFFolderCheck >> knownDifferences: aFileReference [
-	"Read the list of the tests that do not pass. A line with `#` gives the reason of the tests below it, one in each line: `mathematical/sum Sheet2!A7`."
+	"The list of the tests that do not pass, such as `mathematical/sum Sheet2!A7`."
 
-	| reason |
-	reason := ''.
-	aFileReference contents linesDo: [ :line |
-			| text |
-			text := line trimBoth.
-			text isNotEmpty ifTrue: [
-					text first = $#
-						ifTrue: [ reason := text allButFirst trimBoth ]
-						ifFalse: [ reasons at: text put: reason ] ] ]
+	reasons := self reasonsIn: aFileReference
+]
+
+{ #category : 'accessing' }
+SFFolderCheck >> lastDigits: aFileReference [
+	"The list of the tests where only the last digits differ. Its form is the one of `knownDifferences:`."
+
+	digitReasons := self reasonsIn: aFileReference
+]
+
+{ #category : 'accessing' }
+SFFolderCheck >> missingFunctions: aFileReference [
+	"The list of the functions that this library does not have, such as `WEBSERVICE`."
+
+	missingReasons := self reasonsIn: aFileReference
 ]
 
 { #category : 'computing' }
@@ -89,7 +111,24 @@ SFFolderCheck >> problems [
 	^ problems
 ]
 
-{ #category : 'computing' }
+{ #category : 'private' }
+SFFolderCheck >> reasonsIn: aFileReference [
+	"Read a list. A line with `#` gives the reason of the entries below it, one in each line."
+
+	| reason entries |
+	reason := ''.
+	entries := OrderedDictionary new.
+	aFileReference contents linesDo: [ :line |
+			| text |
+			text := line trimBoth.
+			text isNotEmpty ifTrue: [
+					text first = $#
+						ifTrue: [ reason := text allButFirst trimBoth ]
+						ifFalse: [ entries at: text put: reason ] ] ].
+	^ entries
+]
+
+{ #category : 'reporting' }
 SFFolderCheck >> report [
 	"The table, and below it what is not as expected."
 
@@ -97,16 +136,28 @@ SFFolderCheck >> report [
 			  self writeTableOn: stream.
 			  self
 				  writeList: 'Workbooks that could not be computed'
-				  of:
-				  (problems associations collect: [ :each | String streamContents: [ :stream | stream << each key << ': ' << each value ] ])
+				  of: (problems associations collect: [ :each | String streamContents: [ :line | line << each key << ': ' << each value ] ])
 				  on: stream.
 			  self
 				  writeList: 'Tests that do not pass and are in no list'
-				  of:
-				  (self unexpectedFailures collect: [ :each | String streamContents: [ :stream | stream << each key << ' ' << each value ] ])
+				  of: (self unexpectedFailures collect: [ :each | String streamContents: [ :line | line << each key << ' ' << each value ] ])
 				  on: stream.
-			  self writeList: 'Tests of the list that pass' of: self unexpectedPasses on: stream.
-			  self writeReasonsOn: stream ]
+			  self writeList: 'Entries of the lists that are not true any more' of: self unexpectedPasses on: stream.
+			  self
+				  writeReasons: reasons
+				  of: self failures keys
+				  title: 'Known differences'
+				  on: stream.
+			  self
+				  writeReasons: digitReasons
+				  of: self closeTests keys
+				  title: 'Last digits that differ'
+				  on: stream.
+			  self
+				  writeReasons: missingReasons
+				  of: self testsNotOffered values
+				  title: 'Functions that are not offered'
+				  on: stream ]
 ]
 
 { #category : 'computing' }
@@ -159,7 +210,9 @@ SFFolderCheck >> setFolder: aFileReference conventions: aBlock [
 	checksEveryFormula := false.
 	checks := OrderedCollection new.
 	problems := OrderedDictionary new.
-	reasons := OrderedDictionary new
+	reasons := OrderedDictionary new.
+	digitReasons := OrderedDictionary new.
+	missingReasons := OrderedDictionary new
 ]
 
 { #category : 'computing' }
@@ -169,20 +222,41 @@ SFFolderCheck >> sum: aSymbol of: someChecks [
 ]
 
 { #category : 'computing' }
+SFFolderCheck >> testsNotOffered [
+	"All tests that need a missing function, each with the name of the function."
+
+	^ self testsOf: #testsNotOffered
+]
+
+{ #category : 'private' }
+SFFolderCheck >> testsOf: aSymbol [
+
+	| all |
+	all := OrderedDictionary new.
+	checks do: [ :check |
+			(check perform: aSymbol) keysAndValuesDo: [ :place :text |
+				all at: (String streamContents: [ :stream | stream << check name << ' ' << place ]) put: text ] ].
+	^ all
+]
+
+{ #category : 'computing' }
 SFFolderCheck >> unexpectedFailures [
 	"The tests that do not pass, and are in no list."
 
-	^ self failures associations reject: [ :each | reasons includesKey: each key ]
+	^ (self failures associations reject: [ :each | reasons includesKey: each key ])
+	  , (self closeTests associations reject: [ :each | digitReasons includesKey: each key ])
+	  , (self testsNotOffered associations reject: [ :each | missingReasons includesKey: each value ])
 ]
 
 { #category : 'computing' }
 SFFolderCheck >> unexpectedPasses [
-	"The tests of the list that pass. The list must be shorter."
+	"The entries of the lists that are not true any more. A workbook that was not computed says nothing."
 
-	| failures names |
-	failures := self failures.
+	| names |
 	names := checks collect: [ :check | check name ] as: Set.
-	^ reasons keys select: [ :key | (names includes: (key copyUpTo: Character space)) and: [ (failures includesKey: key) not ] ]
+	^ ((self entriesOf: reasons without: self failures) , (self entriesOf: digitReasons without: self closeTests) select: [ :key |
+		   names includes: (key copyUpTo: Character space) ])
+	  , (missingReasons keys select: [ :name | SFLibrary default includes: name ])
 ]
 
 { #category : 'reporting' }
@@ -198,15 +272,15 @@ SFFolderCheck >> writeList: aTitle of: lines on: aStream [
 				lf ]
 ]
 
-{ #category : 'computing' }
-SFFolderCheck >> writeReasonsOn: aStream [
+{ #category : 'reporting' }
+SFFolderCheck >> writeReasons: aDictionary of: keys title: aTitle on: aStream [
+	"How many tests each reason has."
 
 	| counts |
 	counts := OrderedDictionary new.
-	self failures keysDo: [ :key |
-		reasons at: key ifPresent: [ :reason | counts at: reason put: (counts at: reason ifAbsent: [ 0 ]) + 1 ] ].
+	keys do: [ :key | aDictionary at: key ifPresent: [ :reason | counts at: reason put: (counts at: reason ifAbsent: [ 0 ]) + 1 ] ].
 	self
-		writeList: 'Known differences'
+		writeList: aTitle
 		of: (counts associations collect: [ :each |
 				 String streamContents: [ :stream | stream << each value printString << ' tests: ' << each key ] ])
 		on: aStream

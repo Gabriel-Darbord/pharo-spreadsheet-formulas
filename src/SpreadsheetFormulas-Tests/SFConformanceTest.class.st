@@ -26,6 +26,20 @@ SFConformanceTest >> checkOfTest: aFormula stored: aNumber [
 	^ SFFolderCheck on: root conventions: [ SFConventions libreOffice ]
 ]
 
+{ #category : 'private' }
+SFConformanceTest >> listOf: anEntry [
+	"A file with one entry and its reason."
+
+	| list |
+	list := FileSystem memory root / 'list.txt'.
+	list writeStreamDo: [ :stream |
+			stream
+				<< '# The reason';
+				lf;
+				<< anEntry ].
+	^ list
+]
+
 { #category : 'tests' }
 SFConformanceTest >> testDiceGivesTheSameNumbers [
 	"The random sheets of a seed must be the same in every version of Pharo."
@@ -123,12 +137,7 @@ SFConformanceTest >> testKnownDifferences [
 	"A test of the list may fail. When it passes, the list is wrong."
 
 	| list check |
-	list := FileSystem memory root / 'known.txt'.
-	list writeStreamDo: [ :stream |
-			stream
-				<< '# The reason';
-				lf;
-				<< 'mathematical/sum Sheet2!A2' ].
+	list := self listOf: 'mathematical/sum Sheet2!A2'.
 	check := self checkOfTest: 'of:=SUM(1;2)' stored: '4'.
 	check knownDifferences: list.
 	check run.
@@ -138,6 +147,51 @@ SFConformanceTest >> testKnownDifferences [
 	check knownDifferences: list.
 	check run.
 	self deny: check isGood
+]
+
+{ #category : 'tests' }
+SFConformanceTest >> testLastDigitsNeedAReason [
+
+	| list check |
+	check := self checkOfTest: 'of:=1/3' stored: '0.33333333333'.
+	check run.
+	self assert: check closeTests keys asArray equals: #( 'mathematical/sum Sheet2!A2' ).
+	self deny: check isGood.
+	list := self listOf: 'mathematical/sum Sheet2!A2'.
+	check lastDigits: list.
+	self assert: check isGood.
+	"More than the last digits differ."
+	check := self checkOfTest: 'of:=1/3' stored: '0.3333'.
+	check lastDigits: list.
+	check run.
+	self deny: check isGood
+]
+
+{ #category : 'tests' }
+SFConformanceTest >> testLastDigitsOfASmallNumber [
+	"The difference is small, but not beside the number."
+
+	| check |
+	check := self checkOfTest: 'of:=1E-20' stored: '1.001E-20'.
+	check run.
+	self assertEmpty: check closeTests.
+	self assert: check failures size equals: 1
+]
+
+{ #category : 'tests' }
+SFConformanceTest >> testMissingFunctionsNeedAReason [
+
+	| check |
+	check := self checkOfTest: 'of:=NOSUCHTHING(1)' stored: '3'.
+	check run.
+	self assert: check testsNotOffered asArray equals: #( 'NOSUCHTHING' ).
+	self deny: check isGood.
+	check missingFunctions: (self listOf: 'NOSUCHTHING').
+	self assert: check isGood.
+	check := self checkOfTest: 'of:=SUM(1;2)' stored: '3'.
+	check missingFunctions: (self listOf: 'SUM').
+	check run.
+	self assertCollection: check unexpectedPasses hasSameElements: #( 'SUM' )
 ]
 
 { #category : 'tests' }

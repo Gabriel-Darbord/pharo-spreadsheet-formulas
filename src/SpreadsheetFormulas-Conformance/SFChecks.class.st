@@ -53,12 +53,12 @@ SFChecks >> examples [
 
 { #category : 'comparisons' }
 SFChecks >> faults [
-	"The planted faults, each of which one of the comparisons must find."
+	"The planted faults, each of which one of the comparisons must find. The first 100 seeds do not find the one of the arrays."
 
 	^ (SFFaultCheck on: {
 				   (#edits -> [
 						    SFEditCheck new
-							    runFrom: 1 to: 50 edits: 20;
+							    runFrom: 1 to: 150 edits: 20;
 							    yourself ]).
 				   (#poi -> [ self poi ]).
 				   (#random -> [ self random ]).
@@ -78,8 +78,12 @@ SFChecks >> initialize [
 SFChecks >> libreOffice [
 	"The tests of the functions that LibreOffice has."
 
+	| lists |
+	lists := folder / 'scripts' / 'libreoffice'.
 	^ (SFFolderCheck on: self plainFolder / 'libreoffice' conventions: [ SFConventions libreOffice ])
-		  knownDifferences: folder / 'scripts' / 'libreoffice' / 'known-differences.txt';
+		  knownDifferences: lists / 'known-differences.txt';
+		  lastDigits: lists / 'last-digits.txt';
+		  missingFunctions: lists / 'missing-functions.txt';
 		  run;
 		  yourself
 ]

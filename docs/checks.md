@@ -9,7 +9,7 @@ LibreOffice and Excel. No expected value of them was written by hand.
 | `libreOffice` | The function tests of LibreOffice, with the conventions of LibreOffice. |
 | `poi` | Workbooks of Apache POI, with the values that Excel stored, and the conventions of Excel. |
 | `random` | Random sheets, with the values that LibreOffice computes for them. |
-| `edits` | The same random sheets with 20 random edits each: what computes only the changes, with what computes everything. |
+| `edits` | The same random sheets, and others with arrays that spill, with 20 random edits each: what computes only the changes, with what computes everything. |
 | `faults` | Faults that are put into the library on purpose. One of the other checks must find each. |
 | `examples` | The examples and tables of this documentation. |
 
@@ -78,17 +78,22 @@ is equal to any error. The other errors must be the same.
 The report has a table with one line for each folder:
 
 - **Pass**: as above.
-- **Last digits differ**: the value in A is equal to the expected value in B as
-  above, but the formula in C wants more equal digits than the computation of
-  a `Float` keeps.
+- **Last digits differ**: the value in A differs from the stored one by less
+  than 1e-10 of its size, but the formula in C wants more equal digits. The
+  tests are in [this list](../scripts/libreoffice/last-digits.txt). Most of
+  them were compared with exact fractions or with 50 digits: the list says
+  which of the two programs is nearer to the exact value.
 - **Not offered**: the formula needs a function that is
-  [missing](../README.md#what-it-does-not-do).
-- **Do not pass**: each of these tests is in a list with the reason,
-  [for LibreOffice](../scripts/libreoffice/known-differences.txt) or
+  [missing](../README.md#what-it-does-not-do). The functions are in
+  [this list](../scripts/libreoffice/missing-functions.txt).
+- **Do not pass**: the value is another one. The tests are in a list
+  [for LibreOffice](../scripts/libreoffice/known-differences.txt) and in one
   [for POI](../scripts/poi/known-differences.txt).
 
-A check fails when a test that does not pass is in no list, and also when a
-test of the list passes. So the lists are always right.
+Each list gives the reason of every entry. A check fails when a test that does
+not pass is in no list, and also when an entry of a list is not true any more:
+the test passes, it does not pass for another cause, or the library now has the
+function.
 
 ## The random sheets
 
@@ -114,6 +119,11 @@ They leave out the cases where the two programs differ on purpose:
 For `edits`, a cell can also refer to a cell that depends on it. So there are
 cycles too.
 
+`SFRandomArrays` makes other sheets, for `edits` only. Their arrays fill other
+cells, and their formulas also find cells with `OFFSET`, `INDIRECT`, a name or
+`A1#`. LibreOffice has no arrays that fill cells by themselves, so it cannot
+compute these sheets.
+
 ## The faults
 
 `SFPlantedFault` puts each of these faults into the library, and the check
@@ -122,7 +132,8 @@ cycles too.
 - a dependency that is lost;
 - the wrong order of errors;
 - the calendar of LibreOffice for Excel, which has no 29 February 1900;
-- the calendar of Excel for LibreOffice.
+- the calendar of Excel for LibreOffice;
+- an array that is not computed again when it changed what it reads itself.
 
 ## The table of the functions
 

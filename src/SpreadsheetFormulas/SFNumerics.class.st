@@ -127,7 +127,8 @@ SFNumerics class >> betaDensityFactorOf: a and: b at: x complement: y [
 
 	^ (self
 		   binomialTermOf: a
-		   trials: a + b
+		   and: b
+		   of: a + b
 		   probability: x
 		   complement: y) * a * b / (a + b)
 ]
@@ -203,6 +204,29 @@ SFNumerics class >> betaShareOf: a and: b at: x complement: y [
 ]
 
 { #category : 'distributions' }
+SFNumerics class >> binomialTermOf: x and: rest of: n probability: p complement: q [
+	"The binomial coefficient of n over x, times p^x q^rest, for any numbers. The rest is n - x. Who has it with more digits gives it."
+
+	| exponent |
+	p = 0.0 ifTrue: [
+			^ x = 0.0
+				  ifTrue: [ 1.0 ]
+				  ifFalse: [ 0.0 ] ].
+	q = 0.0 ifTrue: [
+			^ rest = 0.0
+				  ifTrue: [ 1.0 ]
+				  ifFalse: [ 0.0 ] ].
+	x = 0.0 ifTrue: [ ^ (n * (self logOf: q complement: p)) exp ].
+	rest = 0.0 ifTrue: [ ^ (n * (self logOf: p complement: q)) exp ].
+	(x < 0.0 or: [ rest < 0.0 ]) ifTrue: [ ^ 0.0 ].
+	n <= 40.0 ifTrue: [
+		^ (self gamma: n + 1.0) / ((self gamma: x + 1.0) * (self gamma: rest + 1.0)) * (self raise: p to: x) * (self raise: q to: rest) ].
+	exponent := (self errorOfFactorial: n) - (self errorOfFactorial: x) - (self errorOfFactorial: rest)
+	            - (self devianceOf: x from: n * p) - (self devianceOf: rest from: n * q).
+	^ exponent exp * (n / (2.0 * Float pi * x * rest)) sqrt
+]
+
+{ #category : 'distributions' }
 SFNumerics class >> binomialTermOf: x trials: n probability: p [
 
 	^ self
@@ -214,26 +238,13 @@ SFNumerics class >> binomialTermOf: x trials: n probability: p [
 
 { #category : 'distributions' }
 SFNumerics class >> binomialTermOf: x trials: n probability: p complement: q [
-	"The binomial coefficient of n over x, times p^x q^(n-x), for any numbers."
 
-	| rest exponent |
-	p = 0.0 ifTrue: [
-			^ x = 0.0
-				  ifTrue: [ 1.0 ]
-				  ifFalse: [ 0.0 ] ].
-	q = 0.0 ifTrue: [
-			^ x = n
-				  ifTrue: [ 1.0 ]
-				  ifFalse: [ 0.0 ] ].
-	rest := n - x.
-	x = 0.0 ifTrue: [ ^ (n * (self logOf: q complement: p)) exp ].
-	rest = 0.0 ifTrue: [ ^ (n * (self logOf: p complement: q)) exp ].
-	(x < 0.0 or: [ rest < 0.0 ]) ifTrue: [ ^ 0.0 ].
-	n <= 40.0 ifTrue: [
-		^ (self gamma: n + 1.0) / ((self gamma: x + 1.0) * (self gamma: rest + 1.0)) * (self raise: p to: x) * (self raise: q to: rest) ].
-	exponent := (self errorOfFactorial: n) - (self errorOfFactorial: x) - (self errorOfFactorial: rest)
-	            - (self devianceOf: x from: n * p) - (self devianceOf: rest from: n * q).
-	^ exponent exp * (n / (2.0 * Float pi * x * rest)) sqrt
+	^ self
+		  binomialTermOf: x
+		  and: n - x
+		  of: n
+		  probability: p
+		  complement: q
 ]
 
 { #category : 'error function' }

@@ -41,6 +41,15 @@ SFStatisticsFunctionsTest >> testFrequency [
 ]
 
 { #category : 'tests' }
+SFStatisticsFunctionsTest >> testLineKeepsTheDigitsOfSmallErrors [
+	"The errors are 0.2, 0, -0.2, -0.4 and 0.4: very small beside y."
+
+	| squares |
+	squares := book valueOf: '=INDEX(LINEST({1000001,1000002,1000003,1000004,1000006},{1,2,3,4,5},TRUE,TRUE),5,2)'.
+	self assert: (squares - 0.4) abs < 1.0e-15 description: [ squares printString ]
+]
+
+{ #category : 'tests' }
 SFStatisticsFunctionsTest >> testLines [
 
 	self put: #( #( 6 7 9 15 21 ) #( 20 28 31 38 40 ) ).
