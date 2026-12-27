@@ -31,6 +31,15 @@ SFExcelSyntax >> looksLikeAddress: aString [
 		  letters asUppercase = 'R' and: [ rest allSatisfy: [ :character | character isDigit or: [ character asUppercase == $C ] ] ] ]
 ]
 
+{ #category : 'functions' }
+SFExcelSyntax >> nameOfFunction: aString [
+	"`CHISQDIST` is a function of OpenFormula only. Excel has the same distribution under another name."
+
+	^ aString = 'CHISQDIST'
+		  ifTrue: [ 'CHISQ.DIST' ]
+		  ifFalse: [ aString ]
+]
+
 { #category : 'writing' }
 SFExcelSyntax >> needsQuotes: aPrefix [
 
@@ -72,8 +81,9 @@ SFExcelSyntax >> textOfSheets: aPrefix [
 
 { #category : 'writing' }
 SFExcelSyntax >> textOfTable: aTableNode [
+	"As it was written, unless it comes from OpenFormula, which has semicolons."
 
-	^ aTableNode text ifNil: [ super textOfTable: aTableNode ]
+	^ (aTableNode textIfSeparatedBy: $,) ifNil: [ super textOfTable: aTableNode ]
 ]
 
 { #category : 'accessing' }

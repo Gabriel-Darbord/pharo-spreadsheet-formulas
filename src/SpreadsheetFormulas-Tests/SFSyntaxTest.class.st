@@ -91,6 +91,16 @@ SFSyntaxTest >> testNamesWithAnotherMeaning [
 		equals: '=F.DIST(1,2,3,1)'
 ]
 
+{ #category : 'tests' }
+SFSyntaxTest >> testOldNameForExcel [
+	"Excel has CHISQDIST only under its new name."
+
+	| formula |
+	formula := SFFormula fromString: 'of:=CHISQDIST(3;2;TRUE())' syntax: SFSyntax openFormula.
+	self assert: (formula textIn: SFSyntax excel) equals: '=CHISQ.DIST(3,2,TRUE())'.
+	self assert: (formula textIn: SFSyntax excelFile) equals: '=_xlfn.CHISQ.DIST(3,2,TRUE())'
+]
+
 { #category : 'tests - openformula' }
 SFSyntaxTest >> testOpenFormula [
 
@@ -169,6 +179,18 @@ SFSyntaxTest >> testSameFormula [
 	self assert: (SFFormula fromString: '=A1+1') equals: (SFFormula fromString: '=A1+1').
 	self assert: (SFFormula fromString: '=A1+1') hash equals: (SFFormula fromString: '=A1+1') hash.
 	self deny: (SFFormula fromString: '=A1+1') equals: (SFFormula fromString: '=A1+2')
+]
+
+{ #category : 'tests' }
+SFSyntaxTest >> testTableOfOpenFormulaForExcel [
+	"OpenFormula separates the parts with a semicolon, Excel with a comma."
+
+	| formula |
+	formula := SFFormula fromString: 'of:=SUM(Cities[[#Data];[Rate]])' syntax: SFSyntax openFormula.
+	self assert: (formula textIn: SFSyntax excel) equals: '=SUM(Cities[[#Data],[Rate]])'.
+	self assert: (formula textIn: SFSyntax excelFile) equals: '=SUM(Cities[[#Data],[Rate]])'.
+	self assert: (formula textIn: SFSyntax openFormula) equals: 'of:=SUM(Cities[[#Data];[Rate]])'.
+	self assert: ((SFFormula fromString: '=SUM(Cities[[a;b]:[c]])') textIn: SFSyntax excel) equals: '=SUM(Cities[[a;b]:[c]])'
 ]
 
 { #category : 'tests - excel' }

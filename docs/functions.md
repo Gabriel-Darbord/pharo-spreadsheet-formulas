@@ -104,6 +104,7 @@ An argument between brackets can be left out. An argument followed by `...` can 
 | `CHISQ.INV(share, degrees)` | The number below which a share of the chi-square distribution lies. |
 | `CHISQ.INV.RT(share, degrees)` | The number above which a share of the chi-square distribution lies. |
 | `CHISQ.TEST(actual, expected)` | The probability that the differences between the actual and the expected numbers are chance, by the chi-square distribution. |
+| `CHISQDIST(x, degrees, [isCumulative])` | The chi-square distribution of OpenFormula: the share below x, or the density. |
 | `CHITEST(actual, expected)` | The probability that the differences between the actual and the expected numbers are chance, by the chi-square distribution. |
 | `CONFIDENCE(alpha, deviation, size)` | Half of the width of the confidence interval of a mean, for a normal distribution. |
 | `CONFIDENCE.NORM(alpha, deviation, size)` | Half of the width of the confidence interval of a mean, for a normal distribution. |
@@ -454,7 +455,6 @@ An argument between brackets can be left out. An argument followed by `...` can 
 | `CEILING.ODF(number, [significance], [mode])` | Round up to a multiple. A mode other than 0 rounds a negative number away from zero. The significance has the sign of the number. |
 | `COLOR(red, green, blue, [alpha])` | The number of a color. Each part is from 0 to 255. |
 | `CONVERT.OOO(number, from, to)` | An amount in another currency that became the euro. The case counts. |
-| `CURRENT()` | 0. LibreOffice gives the value of the formula up to here, for STYLE. |
 | `DAYSINMONTH(date)` | How many days the month of the date has. |
 | `DAYSINYEAR(date)` | How many days the year of the date has. |
 | `EASTERSUNDAY(year)` | The date of Easter Sunday in a year. |

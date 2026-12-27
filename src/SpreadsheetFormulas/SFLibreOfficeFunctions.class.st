@@ -83,14 +83,6 @@ SFLibreOfficeFunctions >> convertEuro: number from: currency to: other fullPreci
 ]
 
 { #category : 'functions' }
-SFLibreOfficeFunctions >> current [
-	"0. LibreOffice gives the value of the formula up to here, for STYLE."
-
-	<formula: 'CURRENT()'>
-	^ 0
-]
-
-{ #category : 'functions' }
 SFLibreOfficeFunctions >> daysInMonth: date [
 	"How many days the month of the date has."
 

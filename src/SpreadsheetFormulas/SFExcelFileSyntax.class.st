@@ -48,7 +48,9 @@ SFExcelFileSyntax >> hasPrefix: aString [
 { #category : 'functions' }
 SFExcelFileSyntax >> nameOfFunction: aString [
 
-	^ (self class prefixes at: aString ifAbsent: [ '' ]) , aString
+	| name |
+	name := super nameOfFunction: aString.
+	^ (self class prefixes at: name ifAbsent: [ '' ]) , name
 ]
 
 { #category : 'accessing' }
@@ -61,9 +63,11 @@ SFExcelFileSyntax >> optionalVariablePrefix [
 SFExcelFileSyntax >> textOfTable: aTableNode [
 	"A file has the long form `[#This Row],[Price]` of `@Price`."
 
-	^ (aTableNode text isNil or: [ aTableNode text includes: $@ ])
+	| text |
+	text := super textOfTable: aTableNode.
+	^ (text includes: $@)
 		  ifTrue: [ aTableNode textWithSeparator: $, ]
-		  ifFalse: [ aTableNode text ]
+		  ifFalse: [ text ]
 ]
 
 { #category : 'accessing' }

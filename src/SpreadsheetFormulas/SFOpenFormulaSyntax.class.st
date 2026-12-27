@@ -25,7 +25,7 @@ SFOpenFormulaSyntax class >> names [
 				  names at: each put: 'LEGACY.' , each ].
 			  #( 'COLOR' 'FORECAST.ETS.MULT' 'FORECAST.ETS.PI.MULT' 'FORECAST.ETS.STAT.MULT' 'FOURIER' 'RAWSUBTRACT' 'REGEX' 'ROUNDSIG' )
 				  do: [ :each | names at: each put: 'ORG.LIBREOFFICE.' , each ].
-			  #( 'CURRENT' 'DAYSINMONTH' 'DAYSINYEAR' 'EASTERSUNDAY' 'ERRORTYPE' 'ISLEAPYEAR' 'MONTHS' 'ROT13' 'STYLE' 'WEEKS' 'WEEKSINYEAR'
+			  #( 'DAYSINMONTH' 'DAYSINYEAR' 'EASTERSUNDAY' 'ERRORTYPE' 'ISLEAPYEAR' 'MONTHS' 'ROT13' 'STYLE' 'WEEKS' 'WEEKSINYEAR'
 			     'YEARS' ) do: [ :each | names at: each put: 'ORG.OPENOFFICE.' , each ].
 			  names
 				  at: 'CEILING.ODF' put: 'CEILING';
@@ -46,7 +46,7 @@ SFOpenFormulaSyntax class >> otherMeanings [
 	"The functions of OpenFormula whose name Excel gives to another function, with the name that this library has for them."
 
 	^ Dictionary newFromPairs:
-		  #( 'FDIST' 'F.DIST' 'FINV' 'F.INV' 'CHISQDIST' 'CHISQ.DIST' 'CHISQINV' 'CHISQ.INV' 'CEILING' 'CEILING.ODF' 'FLOOR' 'FLOOR.ODF' )
+		  #( 'FDIST' 'F.DIST' 'FINV' 'F.INV' 'CHISQINV' 'CHISQ.INV' 'CEILING' 'CEILING.ODF' 'FLOOR' 'FLOOR.ODF' )
 ]
 
 { #category : 'constants' }

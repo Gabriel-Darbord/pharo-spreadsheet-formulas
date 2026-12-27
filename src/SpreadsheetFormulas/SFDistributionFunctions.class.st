@@ -24,11 +24,7 @@ SFDistributionFunctions >> beta: x alpha: alpha beta: beta isCumulative: isCumul
 	<formula: 'BETA.DIST(x:number, alpha:number, beta:number, isCumulative:logical, low:number=0, high:number=1)'>
 	| width place rest |
 	self require: (alpha > 0.0 and: [ beta > 0.0 and: [ low < high ] ]).
-	(x < low or: [ x > high ]) ifTrue: [
-			self require: self conventions acceptsNumbersOutsideDistribution.
-			^ (isCumulative and: [ x > high ])
-				  ifTrue: [ 1.0 ]
-				  ifFalse: [ 0.0 ] ].
+	self require: (x between: low and: high).
 	width := high - low.
 	place := x - low / width.
 	rest := high - x / width.
@@ -181,11 +177,8 @@ SFDistributionFunctions >> chiSquareShareAbove: x degrees: degrees [
 	"The share of the chi-square distribution above x."
 
 	<formula: 'CHISQ.DIST.RT(x:number, degrees:integer)'>
-	<formula: 'CHIDIST(x:number, degrees:integer)'>
 	self require: (degrees between: 1 and: 10000000000).
-	x < 0.0 ifTrue: [
-			self require: self conventions acceptsNumbersOutsideDistribution.
-			^ 1.0 ].
+	self require: x >= 0.0.
 	^ SFNumerics upperGammaShareOf: degrees / 2.0 at: x / 2.0
 ]
 
@@ -221,9 +214,7 @@ SFDistributionFunctions >> fisher: x first: first second: second isCumulative: i
 	<formula: 'F.DIST(x:number, first:integer, second:integer, isCumulative:logical=TRUE)'>
 	| all |
 	self requireDegrees: first and: second.
-	x < 0.0 ifTrue: [
-			self require: self conventions acceptsNumbersOutsideDistribution.
-			^ 0.0 ].
+	self require: x >= 0.0.
 	all := first * x + second.
 	isCumulative ifTrue: [
 			^ SFNumerics
@@ -299,11 +290,8 @@ SFDistributionFunctions >> gamma: x shape: shape scale: scale isCumulative: isCu
 	"The gamma distribution: the share below x, or the density."
 
 	<formula: 'GAMMA.DIST(x:number, shape:number, scale:number, isCumulative:logical)'>
-	<formula: 'GAMMADIST(x:number, shape:number, scale:number, isCumulative:logical)'>
 	self require: (shape > 0.0 and: [ scale > 0.0 ]).
-	x < 0.0 ifTrue: [
-			self require: self conventions acceptsNumbersOutsideDistribution.
-			^ 0.0 ].
+	self require: x >= 0.0.
 	isCumulative ifTrue: [ ^ SFNumerics lowerGammaShareOf: shape at: x / scale ].
 	x = 0.0 ifTrue: [
 			shape < 1.0 ifTrue: [ self failDivision ].
@@ -399,7 +387,7 @@ SFDistributionFunctions >> lognormal: x mean: mean deviation: deviation isCumula
 	| place |
 	self require: deviation > 0.0.
 	x <= 0.0 ifTrue: [
-			self require: self conventions acceptsNumbersOutsideDistribution.
+			self require: (isCumulative and: [ self conventions acceptsNumbersOutsideDistribution ]).
 			^ 0.0 ].
 	place := x ln - mean / deviation.
 	^ isCumulative
@@ -461,6 +449,12 @@ SFDistributionFunctions >> olderBeta: x alpha: alpha beta: beta low: low high: h
 	"The beta distribution between two limits: the share below x."
 
 	<formula: 'BETADIST(x:number, alpha:number, beta:number, low:number=0, high:number=1, isCumulative:logical=TRUE)'>
+	(x between: low and: high) ifFalse: [
+			self require: (alpha > 0.0 and: [ beta > 0.0 and: [ low < high ] ]).
+			self require: self conventions acceptsNumbersOutsideDistribution.
+			^ (isCumulative and: [ x > high ])
+				  ifTrue: [ 1.0 ]
+				  ifFalse: [ 0.0 ] ].
 	^ self
 		  beta: x
 		  alpha: alpha
@@ -468,6 +462,45 @@ SFDistributionFunctions >> olderBeta: x alpha: alpha beta: beta low: low high: h
 		  isCumulative: isCumulative
 		  low: low
 		  high: high
+]
+
+{ #category : 'continuous' }
+SFDistributionFunctions >> olderChiSquare: x degrees: degrees isCumulative: isCumulative [
+	"The chi-square distribution of OpenFormula: the share below x, or the density."
+
+	<formula: 'CHISQDIST(x:number, degrees:integer, isCumulative:logical=TRUE)'>
+	self require: (degrees between: 1 and: 10000000000).
+	^ self
+		  olderGamma: x
+		  shape: degrees / 2.0
+		  scale: 2.0
+		  isCumulative: isCumulative
+]
+
+{ #category : 'continuous' }
+SFDistributionFunctions >> olderChiSquareShareAbove: x degrees: degrees [
+	"The share of the chi-square distribution above x."
+
+	<formula: 'CHIDIST(x:number, degrees:integer)'>
+	(x < 0.0 and: [ self conventions acceptsNumbersOutsideDistribution ]) ifFalse: [ ^ self chiSquareShareAbove: x degrees: degrees ].
+	self require: degrees >= 1.
+	^ 1.0
+]
+
+{ #category : 'continuous' }
+SFDistributionFunctions >> olderGamma: x shape: shape scale: scale isCumulative: isCumulative [
+	"The gamma distribution: the share below x, or the density."
+
+	<formula: 'GAMMADIST(x:number, shape:number, scale:number, isCumulative:logical)'>
+	x < 0.0 ifTrue: [
+			self require: (shape > 0.0 and: [ scale > 0.0 ]).
+			self require: self conventions acceptsNumbersOutsideDistribution.
+			^ 0.0 ].
+	^ self
+		  gamma: x
+		  shape: shape
+		  scale: scale
+		  isCumulative: isCumulative
 ]
 
 { #category : 'discrete' }

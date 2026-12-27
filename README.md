@@ -74,7 +74,8 @@ This loads the group `Core`. The group `Tests` has the tests too, and
     `RTD`, the cubes, and macros;
   - `GROUPBY`, `PIVOTBY`, `GETPIVOTDATA`, `TRIMRANGE` and `FILTERXML`;
   - the forecasts with exponential smoothing, `FORECAST.ETS` and its family;
-  - in LibreOffice, `MULTIPLE.OPERATIONS` and the prices of options, `OPT_…`.
+  - in LibreOffice, `CURRENT`, `MULTIPLE.OPERATIONS` and the prices of options,
+    `OPT_…`.
 
 ## Other projects
 

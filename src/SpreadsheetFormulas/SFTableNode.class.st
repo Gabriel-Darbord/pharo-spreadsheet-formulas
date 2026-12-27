@@ -11,7 +11,8 @@ Class {
 		'rowItems',
 		'firstColumn',
 		'lastColumn',
-		'text'
+		'text',
+		'separator'
 	],
 	#category : 'SpreadsheetFormulas-Syntax',
 	#package : 'SpreadsheetFormulas',
@@ -48,7 +49,7 @@ SFTableNode class >> table: aString content: content text: originalText [
 ]
 
 { #category : 'private' }
-SFTableNode >> addItem: aString after: separator [
+SFTableNode >> addItem: aString after: aCharacter [
 
 	| column |
 	aString first == $# ifTrue: [
@@ -61,7 +62,7 @@ SFTableNode >> addItem: aString after: separator [
 			rowItems := rowItems copyWith: item key.
 			^ self ].
 	column := self withoutQuotes: aString.
-	separator == $:
+	aCharacter == $:
 		ifTrue: [ lastColumn := column ]
 		ifFalse: [ firstColumn := column ]
 ]
@@ -132,14 +133,16 @@ SFTableNode >> readContent: aString [
 SFTableNode >> readItems: aStream [
 	"Read `[#Headers],[First]:[Last]`."
 
-	| separator |
+	| mark |
 	[ aStream atEnd ] whileFalse: [
 			aStream skipSeparators.
 			aStream peek == $[
 				ifTrue: [
 						aStream next.
-						self addItem: (self itemFrom: aStream) after: separator ]
-				ifFalse: [ separator := aStream next ] ]
+						self addItem: (self itemFrom: aStream) after: mark ]
+				ifFalse: [
+						mark := aStream next.
+						mark == $: ifFalse: [ separator := mark ] ] ]
 ]
 
 { #category : 'accessing' }
@@ -168,6 +171,13 @@ SFTableNode >> text [
 	"The brackets and what is between them."
 
 	^ text
+]
+
+{ #category : 'accessing' }
+SFTableNode >> textIfSeparatedBy: aCharacter [
+	"The original text, or nil when it has another character between its parts."
+
+	^ (separator isNil or: [ separator == aCharacter ]) ifTrue: [ text ]
 ]
 
 { #category : 'accessing' }

@@ -817,6 +817,7 @@ SFMathFunctions >> seriesSumOf: x from: power step: step coefficients: coefficie
 
 	<formula: 'SERIESSUM(x:number, power:number, step:number, coefficients:numbers)'>
 	| exponent |
+	self require: (x ~= 0.0 or: [ power ~= 0.0 ]).
 	exponent := power - step.
 	^ self conventions sumOf: (coefficients collect: [ :each |
 				   exponent := exponent + step.
