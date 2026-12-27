@@ -74,6 +74,24 @@ SFCallNode >> declaredVariables [
 	^ (nodes collect: [ :node | node variableName ] as: Array) reject: [ :each | each isNil ]
 ]
 
+{ #category : 'copying' }
+SFCallNode >> forExcel [
+	"Excel has `CHISQDIST` as `CHISQ.DIST`, which always needs its third argument."
+
+	| isShort |
+	name = 'CHISQDIST' ifFalse: [ ^ self ].
+	isShort := arguments size = 2.
+	^ (self class
+		   name: 'CHISQ.DIST'
+		   written: 'CHISQ.DIST'
+		   arguments: (isShort
+				    ifTrue: [ arguments copyWith: (SFLiteralNode value: true) ]
+				    ifFalse: [ arguments ])
+		   separatorSpaces: (isShort
+				    ifTrue: [ separatorSpaces copyWith: '' ]
+				    ifFalse: [ separatorSpaces ])) space: self space
+]
+
 { #category : 'testing' }
 SFCallNode >> isCallable [
 

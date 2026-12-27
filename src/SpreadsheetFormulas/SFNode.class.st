@@ -46,6 +46,13 @@ SFNode >> children [
 	^ #(  )
 ]
 
+{ #category : 'copying' }
+SFNode >> forExcel [
+	"The same with a function that Excel has."
+
+	^ self
+]
+
 { #category : 'testing' }
 SFNode >> hasOpenUnion [
 	"Whether I am a union that is not between parentheses."

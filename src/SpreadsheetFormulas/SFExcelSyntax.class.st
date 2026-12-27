@@ -9,6 +9,12 @@ Class {
 	#tag : 'Syntax'
 }
 
+{ #category : 'functions' }
+SFExcelSyntax >> hasFunctionsOfExcel [
+
+	^ true
+]
+
 { #category : 'writing' }
 SFExcelSyntax >> isPlainSheetName: aString [
 	"Whether the name of a sheet needs no quotes: it has only letters, digits and the like, and does not look like a number or an address."
@@ -29,15 +35,6 @@ SFExcelSyntax >> looksLikeAddress: aString [
 	rest := aString allButFirst: letters size.
 	^ (letters size <= 3 and: [ rest allSatisfy: [ :character | character isDigit ] ]) or: [
 		  letters asUppercase = 'R' and: [ rest allSatisfy: [ :character | character isDigit or: [ character asUppercase == $C ] ] ] ]
-]
-
-{ #category : 'functions' }
-SFExcelSyntax >> nameOfFunction: aString [
-	"`CHISQDIST` is a function of OpenFormula only. Excel has the same distribution under another name."
-
-	^ aString = 'CHISQDIST'
-		  ifTrue: [ 'CHISQ.DIST' ]
-		  ifFalse: [ aString ]
 ]
 
 { #category : 'writing' }

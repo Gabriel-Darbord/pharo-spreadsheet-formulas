@@ -107,6 +107,13 @@ SFSyntax >> functionNamed: aString argumentCount: anInteger [
 ]
 
 { #category : 'functions' }
+SFSyntax >> hasFunctionsOfExcel [
+	"Whether a formula in this syntax can call only what Excel has."
+
+	^ false
+]
+
+{ #category : 'functions' }
 SFSyntax >> hasPrefix: aString [
 	"Whether a function has a prefix of this syntax."
 
@@ -134,6 +141,15 @@ SFSyntax >> nameOn: aPrefix name: aString [
 	^ SFNameNode sheets: aPrefix name: ((aString beginsWith: '_xlpm.')
 			   ifTrue: [ aString allButFirst: 6 ]
 			   ifFalse: [ aString ])
+]
+
+{ #category : 'functions' }
+SFSyntax >> nodeOf: aFormula [
+	"The tree to write. A formula that comes from LibreOffice may call a function that Excel has under another name only."
+
+	^ (self hasFunctionsOfExcel and: [ aFormula syntax hasFunctionsOfExcel not ])
+		  ifTrue: [ aFormula node rewrittenBy: [ :node | node forExcel ] ]
+		  ifFalse: [ aFormula node ]
 ]
 
 { #category : 'accessing' }

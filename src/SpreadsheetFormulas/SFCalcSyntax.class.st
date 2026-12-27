@@ -9,6 +9,12 @@ Class {
 	#tag : 'Syntax'
 }
 
+{ #category : 'functions' }
+SFCalcSyntax >> hasFunctionsOfExcel [
+
+	^ false
+]
+
 { #category : 'accessing' }
 SFCalcSyntax >> hasWordOperators [
 

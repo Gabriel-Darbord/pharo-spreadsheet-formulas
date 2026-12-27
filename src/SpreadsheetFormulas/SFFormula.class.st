@@ -260,7 +260,7 @@ SFFormula >> textIn: aSyntax row: rowNumber column: columnNumber [
 
 	^ String streamContents: [ :stream |
 			  stream << aSyntax prefix << (SFWriter
-				   textOf: node
+				   textOf: (aSyntax nodeOf: self)
 				   syntax: aSyntax
 				   row: rowNumber
 				   column: columnNumber) << trailingSpace ]

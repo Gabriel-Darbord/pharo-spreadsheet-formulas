@@ -93,12 +93,37 @@ SFSyntaxTest >> testNamesWithAnotherMeaning [
 
 { #category : 'tests' }
 SFSyntaxTest >> testOldNameForExcel [
-	"Excel has CHISQDIST only under its new name."
+	"Excel has CHISQDIST only under its new name, and with a third argument."
 
-	| formula |
-	formula := SFFormula fromString: 'of:=CHISQDIST(3;2;TRUE())' syntax: SFSyntax openFormula.
-	self assert: (formula textIn: SFSyntax excel) equals: '=CHISQ.DIST(3,2,TRUE())'.
-	self assert: (formula textIn: SFSyntax excelFile) equals: '=_xlfn.CHISQ.DIST(3,2,TRUE())'
+	{
+		('of:=CHISQDIST(3;2;FALSE())' -> '=CHISQ.DIST(3,2,FALSE())').
+		('of:=1+CHISQDIST( [.A1] ;2 )' -> '=1+CHISQ.DIST( A1 ,2 ,TRUE)') } do: [ :each |
+			| formula |
+			formula := SFFormula fromString: each key syntax: SFSyntax openFormula.
+			self assert: (formula textIn: SFSyntax excel) equals: each value.
+			self assert: (formula textIn: SFSyntax excelFile) equals: (each value copyReplaceAll: 'CHISQ' with: '_xlfn.CHISQ') ].
+	self
+		assert: ((SFFormula fromString: '=CHISQDIST(1,2)' syntax: SFSyntax calc) textIn: SFSyntax excel)
+		equals: '=CHISQ.DIST(1,2,TRUE)'
+]
+
+{ #category : 'tests' }
+SFSyntaxTest >> testOldNameIsKept [
+	"LibreOffice has CHISQDIST and CHISQ.DIST, which are not the same. A formula that is written back does not change."
+
+	{
+		SFSyntax excel.
+		SFSyntax excelFile.
+		SFSyntax excelR1C1.
+		SFSyntax calc } do: [ :syntax |
+			| formula |
+			formula := SFFormula fromString: '=CHISQDIST(1,2)' syntax: syntax.
+			self assert: formula text equals: '=CHISQDIST(1,2)'.
+			self assert: (formula textIn: SFSyntax calc) equals: '=CHISQDIST(1,2)'.
+			self assert: (formula textIn: SFSyntax openFormula) equals: 'of:=CHISQDIST(1;2)' ].
+	self
+		assert: ((SFFormula fromString: 'of:=CHISQDIST([.A1];2)' syntax: SFSyntax openFormula) textIn: SFSyntax calc)
+		equals: '=CHISQDIST(A1,2)'
 ]
 
 { #category : 'tests - openformula' }
