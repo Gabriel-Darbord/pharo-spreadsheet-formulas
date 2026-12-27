@@ -32,7 +32,9 @@ SFNameNode class >> sheets: aPrefix name: aString [
 SFNameNode >> areasIn: anEvaluation isNeeded: aBoolean do: aBlock [
 
 	(self definitionIn: anEvaluation) ifNotNil: [ :definition |
-		^ anEvaluation withoutRepeating: definition do: [ definition node areasIn: anEvaluation isNeeded: aBoolean do: aBlock ] ].
+			^ anEvaluation
+				  withoutRepeating: definition
+				  do: [ definition node areasIn: (self evaluationFrom: anEvaluation) isNeeded: aBoolean do: aBlock ] ].
 	sheets ifNil: [ (anEvaluation workbook tableNamed: name) ifNotNil: [ :table | aBlock value: table dataArea value: aBoolean ] ]
 ]
 
@@ -51,13 +53,21 @@ SFNameNode >> definitionIn: anEvaluation [
 	^ (sheet ifNil: [ anEvaluation workbook ] ifNotNil: [ sheet workbook ]) definitionNamed: name onSheet: sheet
 ]
 
+{ #category : 'evaluating' }
+SFNameNode >> evaluationFrom: anEvaluation [
+	"A name of another workbook means what it means there."
+
+	sheets ifNil: [ ^ anEvaluation ].
+	^ anEvaluation onSheet: (sheets sheetsIn: anEvaluation ifAbsent: [ :error | ^ anEvaluation ]) first
+]
+
 { #category : 'dependencies' }
 SFNameNode >> isVolatileIn: anEvaluation [
 
 	| found |
 	found := false.
 	(self definitionIn: anEvaluation) ifNotNil: [ :definition |
-		anEvaluation withoutRepeating: definition do: [ found := definition node isVolatileIn: anEvaluation ] ].
+		anEvaluation withoutRepeating: definition do: [ found := definition node isVolatileIn: (self evaluationFrom: anEvaluation) ] ].
 	^ found
 ]
 
@@ -93,10 +103,11 @@ SFNameNode >> valueIn: anEvaluation [
 	| definition |
 	sheets ifNil: [ anEvaluation variableNamed: name ifPresent: [ :value | ^ value ] ].
 	definition := self definitionIn: anEvaluation.
-	definition ifNotNil: [ ^ anEvaluation valueOfName: definition ].
+	definition ifNotNil: [ ^ (self evaluationFrom: anEvaluation) valueOfName: definition ].
 	sheets ifNil: [
 			(anEvaluation workbook tableNamed: name) ifNotNil: [ :table | ^ table dataArea ].
-			(anEvaluation workbook library functionNamed: (SFSyntax openFormula withoutAnyPrefix: name asUppercase)) ifNotNil: [ :function | ^ SFFunctionValue on: function ] ].
+			(anEvaluation workbook library functionNamed: (SFSyntax openFormula withoutAnyPrefix: name asUppercase)) ifNotNil: [ :function |
+				^ SFFunctionValue on: function ] ].
 	^ SFError unknownName withDetail: name , ' is not a name of this workbook'
 ]
 

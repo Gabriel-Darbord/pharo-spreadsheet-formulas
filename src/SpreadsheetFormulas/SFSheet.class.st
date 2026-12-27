@@ -466,7 +466,8 @@ SFSheet >> spillAreaAtRow: row column: column [
 	"The cells that the formula in this cell fills, or nil."
 
 	^ (self formulaCellAtRow: row column: column) ifNotNil: [ :cell |
-			  cell isDirty ifTrue: [ workbook engine needArea: (self areaOfRow: row column: column) ].
+			  (cell isDirty or: [ workbook engine isComputing not ]) ifTrue: [
+				  workbook engine needArea: (self areaOfRow: row column: column) ].
 			  cell spillArea ]
 ]
 

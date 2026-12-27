@@ -332,6 +332,14 @@ SFEvaluation >> join: first with: second [
 		  do: [ :failure | failure return: failure spreadsheetError ]
 ]
 
+{ #category : 'links' }
+SFEvaluation >> linkedWorkbookNamed: aString [
+	"The workbook, or nil. The formula is computed again after a change there."
+
+	cell ifNotNil: [ cell sheet workbook engine addLinkFrom: cell ].
+	^ workbook linkedWorkbookNamed: aString
+]
+
 { #category : 'operators' }
 SFEvaluation >> logicalWith: first with: second do: aBlock [
 
@@ -364,6 +372,19 @@ SFEvaluation >> numberOrErrorFrom: aValue [
 	^ [ aValue sfNumberIn: self ]
 		  on: SFFailure
 		  do: [ :failure | failure return: failure spreadsheetError ]
+]
+
+{ #category : 'links' }
+SFEvaluation >> onSheet: aSheet [
+	"The same computation for a name of the workbook of the sheet."
+
+	aSheet workbook == workbook ifTrue: [ ^ self ].
+	^ self copy
+		  setWorkbook: aSheet workbook
+		  sheet: aSheet
+		  row: row
+		  column: column
+		  isArrayMode: isArrayMode
 ]
 
 { #category : 'operators' }

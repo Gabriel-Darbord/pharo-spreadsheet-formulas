@@ -98,7 +98,7 @@ SFSheetPrefix >> sheetsIn: anEvaluation ifAbsent: aBlock [
 	"The sheets that I name. The block gets the error when one is not there."
 
 	| book from to |
-	book := workbook ifNil: [ anEvaluation workbook ] ifNotNil: [ anEvaluation workbook linkedWorkbookNamed: workbook ].
+	book := workbook ifNil: [ anEvaluation workbook ] ifNotNil: [ anEvaluation linkedWorkbookNamed: workbook ].
 	book ifNil: [ ^ aBlock value: (SFError reference withDetail: ('the workbook {1} is not linked' format: { workbook })) ].
 	first ifNil: [ ^ { book sheets first } ].
 	from := book sheetNamed: first ifAbsent: [ ^ aBlock value: (SFError reference withDetail: 'there is no sheet ' , first) ].

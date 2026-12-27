@@ -29,6 +29,117 @@ SFSheetTest >> testLinkedWorkbook [
 ]
 
 { #category : 'tests' }
+SFSheetTest >> testLinkedWorkbookThatChanges [
+
+	| other data |
+	other := SFWorkbook new.
+	data := other addSheet: 'Data'.
+	data
+		at: 'A1' put: 5;
+		at: 'A2' put: '=A1*2'.
+	book link: 'P.xlsx' to: other.
+	sheet
+		at: 'A1' put: '=[P.xlsx]Data!A1+[P.xlsx]Data!A2';
+		at: 'B1' put: '=A1*10';
+		at: 'C1' put: '=SUM(INDIRECT("[P.xlsx]Data!A1:A2"))'.
+	#( 5 6 7 ) do: [ :value |
+			data at: 'A1' put: value.
+			self assert: (sheet valueAt: 'B1') equals: value * 30.
+			self assert: (sheet valueAt: 'A1') equals: value * 3.
+			self assert: (sheet valueAt: 'C1') equals: value * 3 ].
+	data at: 'A2' put: 1.
+	self assert: (sheet valueAt: 'B1') equals: 80
+]
+
+{ #category : 'tests' }
+SFSheetTest >> testLinkedWorkbookThatReadsAnother [
+
+	| middle last |
+	last := SFWorkbook new.
+	(last addSheet: 'Data') at: 'A1' put: 1.
+	middle := SFWorkbook new.
+	middle link: 'last.xlsx' to: last.
+	(middle addSheet: 'Data') at: 'A1' put: '=[last.xlsx]Data!A1+1'.
+	book link: 'middle.xlsx' to: middle.
+	sheet at: 'A1' put: '=[middle.xlsx]Data!A1+1'.
+	self assert: (sheet valueAt: 'A1') equals: 3.
+	last at: 'Data!A1' put: 10.
+	self assert: (sheet valueAt: 'A1') equals: 12
+]
+
+{ #category : 'tests' }
+SFSheetTest >> testLinkedWorkbookWithoutChangeComputesNothing [
+
+	| other before |
+	other := SFWorkbook new.
+	(other addSheet: 'Data') at: 'A1' put: 5.
+	book link: 'P.xlsx' to: other.
+	sheet at: 'A1' put: '=[P.xlsx]Data!A1'.
+	sheet valueAt: 'A1'.
+	before := book engine computationCount.
+	sheet at: 'C1' put: 1.
+	self assert: (sheet valueAt: 'A1') equals: 5.
+	self assert: book engine computationCount equals: before
+]
+
+{ #category : 'tests' }
+SFSheetTest >> testLinkedWorkbooksInACircle [
+	"Each of the two reads the other."
+
+	| other data |
+	other := SFWorkbook new.
+	data := other addSheet: 'Data'.
+	book link: 'other.xlsx' to: other.
+	other link: 'mine.xlsx' to: book.
+	data at: 'A1' put: '=[mine.xlsx]Data!A1+1'.
+	sheet at: 'A1' put: '=[other.xlsx]Data!A1+1'.
+	self assert: (sheet valueAt: 'A1') code equals: '#CIRCULAR!'.
+	self assert: (data valueAt: 'A1') code equals: '#CIRCULAR!'.
+	sheet at: 'A1' put: 5.
+	self assert: (data valueAt: 'A1') equals: 6.
+	sheet at: 'A1' put: '=[other.xlsx]Data!B1'.
+	self assert: (data valueAt: 'A1') equals: 1.
+	data at: 'B1' put: 7.
+	self assert: (data valueAt: 'A1') equals: 8
+]
+
+{ #category : 'tests' }
+SFSheetTest >> testLinkedWorkbooksInACircleWithIteration [
+
+	| other data |
+	other := SFWorkbook new.
+	data := other addSheet: 'Data'.
+	book
+		link: 'other.xlsx' to: other;
+		isIterative: true;
+		maximumIterations: 100;
+		maximumChange: 1.0e-9.
+	other link: 'mine.xlsx' to: book.
+	data at: 'A1' put: '=[mine.xlsx]Data!A2*10%'.
+	sheet
+		at: 'A1' put: 1000;
+		at: 'A2' put: '=A1-[other.xlsx]Data!A1'.
+	self assert: ((sheet valueAt: 'A2') closeTo: 1000 / 1.1 precision: 1.0e-6)
+]
+
+{ #category : 'tests' }
+SFSheetTest >> testNameOfALinkedWorkbook [
+	"The name refers to a sheet of its own workbook."
+
+	| other |
+	other := SFWorkbook new.
+	(other addSheet: 'Prices') at: 'A1' put: 5.
+	other define: 'Rate' as: '=Prices!$A$1'.
+	book link: 'P.xlsx' to: other.
+	sheet at: 'A1' put: '=[P.xlsx]!Rate*2'.
+	self assert: (sheet valueAt: 'A1') equals: 10.
+	other at: 'Prices!A1' put: 6.
+	self assert: (sheet valueAt: 'A1') equals: 12.
+	other define: 'Rate' as: '=1'.
+	self assert: (sheet valueAt: 'A1') equals: 2
+]
+
+{ #category : 'tests' }
 SFSheetTest >> testNameOfOneSheet [
 
 	book define: 'Here' as: '=1'.

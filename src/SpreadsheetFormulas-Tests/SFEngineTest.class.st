@@ -9,6 +9,17 @@ Class {
 	#tag : 'Engine'
 }
 
+{ #category : 'private' }
+SFEngineTest >> assertSameAsNew [
+	"A new workbook with the same contents shows the same values."
+
+	| other |
+	other := SFWorkbook new addSheet: sheet name.
+	sheet cells contentsDo: [ :row :column :content | other row: row column: column put: content ].
+	1 to: 12 do: [ :row |
+		1 to: 8 do: [ :column | self assert: (sheet valueAtRow: row column: column) equals: (other valueAtRow: row column: column) ] ]
+]
+
 { #category : 'tests' }
 SFEngineTest >> computationsDuring: aBlock [
 	"How many formulas the block computes."
@@ -28,6 +39,57 @@ SFEngineTest >> testAreaDependency [
 	self assert: (sheet valueAt: 'C1') equals: 5.
 	sheet at: 'B101' put: 5.
 	self assert: (sheet valueAt: 'C1') equals: 5
+]
+
+{ #category : 'tests' }
+SFEngineTest >> testArrayMayNameItsOwnCells [
+	"ROW does not read the cells, so there is no circle."
+
+	sheet at: 'A1' put: '=ROW(A1:A3)*B1'.
+	sheet at: 'B1' put: 2.
+	self assert: (sheet valueAt: 'A3') equals: 6.
+	sheet at: 'B1' put: 3.
+	self assert: (sheet valueAt: 'A3') equals: 9
+]
+
+{ #category : 'tests' }
+SFEngineTest >> testArrayThatChangesWhatItReads [
+	"D7 reads the second value of E3. When that value is not there any more, no circle is left."
+
+	sheet
+		at: 'C1' put: 2;
+		at: 'E3' put: '=SEQUENCE(C1)+0*D7';
+		at: 'D7' put: '=E4+1'.
+	self assert: (sheet valueAt: 'E3') code equals: '#CIRCULAR!'.
+	sheet at: 'C1' put: 1.
+	self assert: (sheet valueAt: 'E3') equals: 1.
+	self assert: (sheet valueAt: 'D7') equals: 1.
+	self assertSameAsNew
+]
+
+{ #category : 'tests' }
+SFEngineTest >> testArrayThatReachesItselfIsACircle [
+	"The array of E3 fills E4, which D7 reads, which E3 reads. It is the same whatever was typed first."
+
+	sheet at: 'E3' put: '=SORT(D7:D8)'.
+	book compute.
+	sheet at: 'D7' put: '=E4:E7*2'.
+	self assert: (sheet valueAt: 'E3') code equals: '#CIRCULAR!'.
+	self assert: (sheet valueAt: 'D7') code equals: '#CIRCULAR!'.
+	self assertSameAsNew.
+	sheet at: 'D7' put: 4.
+	self assert: (sheet valueAt: 'E3') equals: 4.
+	self assertSameAsNew
+]
+
+{ #category : 'tests' }
+SFEngineTest >> testArrayThatReachesItselfThroughABranch [
+
+	sheet at: 'E1' put: '=SORT(B2:B5)'.
+	book compute.
+	sheet at: 'B2' put: '=IF(N(E2)>2,B5,C1)'.
+	self assertSameAsNew.
+	self assert: (sheet valueAt: 'E1') code equals: '#CIRCULAR!'
 ]
 
 { #category : 'tests' }
@@ -118,6 +180,32 @@ SFEngineTest >> testIteration [
 		maximumIterations: 100;
 		maximumChange: 1.0e-9.
 	self assert: ((sheet valueAt: 'A3') closeTo: 1000 / 1.1 precision: 1.0e-6)
+]
+
+{ #category : 'tests' }
+SFEngineTest >> testIterationBeginsAgainAfterAWait [
+	"In the middle of the circle, the first cell asks for one that was not computed. The rounds before do not count then."
+
+	book
+		isIterative: true;
+		maximumIterations: 7;
+		maximumChange: 0.
+	sheet at: 'C1' put: '=IF(C1>5,D1,0)+C1+1'.
+	#( 2 '=1+1' ) do: [ :content |
+			sheet at: 'D1' put: content.
+			book recalculateAll.
+			self assert: (sheet valueAt: 'C1') equals: 9 ]
+]
+
+{ #category : 'tests' }
+SFEngineTest >> testIterationMayHaveManyRounds [
+	"The largest number that Excel accepts."
+
+	sheet at: 'A1' put: '=A1+1'.
+	book
+		isIterative: true;
+		maximumIterations: 32767.
+	self assert: (sheet valueAt: 'A1') equals: 32767
 ]
 
 { #category : 'tests' }
@@ -229,6 +317,23 @@ SFEngineTest >> testSameValueComputesNothing [
 		at: 'A2' put: '=A1'.
 	book compute.
 	self assert: (self computationsDuring: [ book compute ]) equals: 0
+]
+
+{ #category : 'tests' }
+SFEngineTest >> testTwoArraysThatWantTheSpaceOfEachOther [
+
+	sheet
+		at: 'C3' put: 1;
+		at: 'A3' put: '=IF(ISERROR(B2),SEQUENCE(1,3),1)';
+		at: 'B2' put: '=SEQUENCE(3)'.
+	book compute.
+	self assertSameAsNew.
+	sheet at: 'C3' put: nil.
+	self assertSameAsNew.
+	sheet at: 'B3' put: 1.
+	self assertSameAsNew.
+	sheet at: 'B3' put: nil.
+	self assertSameAsNew
 ]
 
 { #category : 'tests' }

@@ -7,6 +7,10 @@ Some cells are known only while a formula is computed, such as those of `INDIREC
 
 The search is the one of Tarjan for strongly connected components. A cell that needs itself is in a component with a circle: it gets `#CIRCULAR!`, or is computed again and again when the workbook allows iteration.
 
+An array that fills other cells may change what it reads itself. Then the values could depend on the edits that came before. So I forget all values, and compute from scratch: what a new workbook shows is always the right answer. An array that needs a cell that it fills is a circle.
+
+Each workbook has its own engine. I count my changes, and an engine that reads my workbook compares the count with the one that it saw last.
+
 	book engine computationCount ""how many formulas were computed until now""
 "
 Class {
@@ -21,7 +25,15 @@ Class {
 		'isComputing',
 		'isConnected',
 		'isSettled',
-		'computationCount'
+		'computationCount',
+		'linkedCells',
+		'seenLinks',
+		'changeCount',
+		'circularCells',
+		'isFromScratch',
+		'storingCell',
+		'repeatedCells',
+		'circle'
 	],
 	#category : 'SpreadsheetFormulas-Engine',
 	#package : 'SpreadsheetFormulas',
@@ -34,6 +46,14 @@ SFEngine class >> on: aWorkbook [
 	^ self new setWorkbook: aWorkbook
 ]
 
+{ #category : 'links' }
+SFEngine >> addLinkFrom: aFormulaCell [
+	"The formula reads another workbook, or tries to."
+
+	linkedCells ifEmpty: [ seenLinks := self linkState ].
+	linkedCells add: aFormulaCell
+]
+
 { #category : 'spilling' }
 SFEngine >> areaFrom: aFormulaCell rows: rows columns: columns [
 
@@ -43,6 +63,13 @@ SFEngine >> areaFrom: aFormulaCell rows: rows columns: columns [
 		  left: aFormulaCell column
 		  bottom: aFormulaCell row + rows - 1
 		  right: aFormulaCell column + columns - 1
+]
+
+{ #category : 'links' }
+SFEngine >> changeCount [
+	"How often my workbook changed. Whoever reads it from outside sees that its values are old."
+
+	^ changeCount
 ]
 
 { #category : 'circles' }
@@ -58,7 +85,9 @@ SFEngine >> changeFrom: before to: after [
 SFEngine >> changedArea: anArea [
 	"The contents of these cells changed. What depends on them is computed again when somebody asks for it."
 
+	changeCount := changeCount + 1.
 	isConnected ifFalse: [ ^ self ].
+	circularCells ifNotEmpty: [ ^ isConnected := false ].
 	anArea sheet dependentsOfArea: anArea do: [ :cell | self makeDirty: cell ].
 	self makeDirtyWhatWasBlockedIn: anArea.
 	self makeVolatileCellsDirty
@@ -82,7 +111,8 @@ SFEngine >> compute: cells [
 	open := OrderedCollection new.
 	[ cells do: [ :cell | (cell isDirty and: [ cell isVisited not ]) ifTrue: [ self searchFrom: cell with: open ] ] ] ensure: [
 			component do: [ :cell | cell endVisit ].
-			component := nil ]
+			component := nil.
+			self repeatCells ]
 ]
 
 { #category : 'computing' }
@@ -102,7 +132,7 @@ SFEngine >> computeAll [
 
 { #category : 'dependencies' }
 SFEngine >> connect: aFormulaCell [
-	"Find out which cells a formula reads, and compute it when somebody asks."
+	"Find out which cells a formula reads, and compute it when somebody asks. The cells of other workbooks are the work of their engines."
 
 	| all needed evaluation formula |
 	all := OrderedCollection new.
@@ -110,12 +140,12 @@ SFEngine >> connect: aFormulaCell [
 	formula := aFormulaCell formula.
 	evaluation := SFEvaluation cell: aFormulaCell.
 	formula node areasIn: evaluation isNeeded: true do: [ :area :isNeeded |
-			all add: area.
-			(isNeeded and: [ self does: aFormulaCell surelyRead: area ]) ifTrue: [ needed add: area ] ].
+			(self isLocal: area) ifTrue: [
+					all add: area.
+					(isNeeded and: [ self does: aFormulaCell surelyRead: area ]) ifTrue: [ needed add: area ] ] ].
 	aFormulaCell precedents: all asArray needed: needed asArray.
 	all do: [ :area | area sheet addDependent: aFormulaCell to: area ].
-	((formula node isVolatileIn: evaluation) or: [ all anySatisfy: [ :area | area sheet workbook ~~ workbook ] ]) ifTrue: [
-		volatileCells add: aFormulaCell ].
+	(formula node isVolatileIn: evaluation) ifTrue: [ volatileCells add: aFormulaCell ].
 	(formula mode == #dynamic and: [ formula node mayAnswerArrayIn: evaluation ]) ifTrue: [ spillingCells add: aFormulaCell ].
 	formula area ifNotNil: [ :size | spillingCells add: aFormulaCell ].
 	self makeDirty: aFormulaCell
@@ -125,16 +155,20 @@ SFEngine >> connect: aFormulaCell [
 SFEngine >> connect: aFormulaCell to: anArea [
 	"The formula computed an area, and reads it now."
 
-	anArea sheet addDependent: aFormulaCell to: anArea
+	(self isLocal: anArea) ifTrue: [ anArea sheet addDependent: aFormulaCell to: anArea ]
 ]
 
 { #category : 'dependencies' }
 SFEngine >> connectAll [
-	"Find out which cells each formula reads."
+	"Forget all values, and find out which cells each formula reads."
 
 	isConnected := true.
+	isFromScratch := true.
+	isSettled := false.
 	volatileCells := OrderedCollection new.
 	spillingCells := OrderedCollection new.
+	linkedCells := IdentitySet new.
+	circularCells := IdentitySet new.
 	workbook sheets do: [ :sheet | sheet forgetDependencies ].
 	workbook sheets do: [ :sheet | sheet formulaCellsDo: [ :cell | self connect: cell ] ]
 ]
@@ -143,6 +177,7 @@ SFEngine >> connectAll [
 SFEngine >> definitionsChanged [
 	"A name, a table, a sheet or a function is another one: every formula may refer to other cells now."
 
+	changeCount := changeCount + 1.
 	isConnected := false
 ]
 
@@ -154,6 +189,7 @@ SFEngine >> disconnect: aFormulaCell [
 	aFormulaCell precedents do: [ :area | area sheet removeDependent: aFormulaCell from: area ].
 	volatileCells remove: aFormulaCell ifAbsent: [ ].
 	spillingCells remove: aFormulaCell ifAbsent: [ ].
+	linkedCells remove: aFormulaCell ifAbsent: [ ].
 	self removeSpillOf: aFormulaCell.
 	aFormulaCell sheet unblock: aFormulaCell.
 	aFormulaCell sheet removeDirty: aFormulaCell
@@ -175,16 +211,33 @@ SFEngine >> evaluate: aFormulaCell [
 	aFormulaCell countAttempt > self maximumAttempts ifTrue: [
 			self setCircular: aFormulaCell.
 			^ nil ].
+	^ self evaluateAgain: aFormulaCell
+]
+
+{ #category : 'private' }
+SFEngine >> evaluateAgain: aFormulaCell [
+	"The same, for a cell that may be computed as often as somebody wants."
+
+	(circularCells includes: aFormulaCell) ifTrue: [
+			self setCircular: aFormulaCell.
+			^ nil ].
 	computationCount := computationCount + 1.
 	self forgetDynamicPrecedentsOf: aFormulaCell.
-	^ self neededBy: [ self store: ((SFEvaluation cell: aFormulaCell) cellValueOfFormula: aFormulaCell formula) in: aFormulaCell ]
+	^ self neededBy: [
+			  | value |
+			  value := (SFEvaluation cell: aFormulaCell) cellValueOfFormula: aFormulaCell formula.
+			  storingCell := aFormulaCell.
+			  [ self store: value in: aFormulaCell ] ensure: [ storingCell := nil ] ]
 ]
 
 { #category : 'circles' }
 SFEngine >> evaluateCircle: cells [
-	"Answer nil, or the cells that are needed first."
+	"Answer nil, or the cells that are needed first. A circle through the cells that an array fills is one for good: without its values the array would only begin again."
 
 	workbook isIterative ifTrue: [ ^ self iterateOver: (cells sorted: [ :a :b | a comesBefore: b ]) ].
+	(cells anySatisfy: [ :cell | cell spillArea isNotNil and: [ cell formula area isNil ] ]) ifTrue: [
+			self startFromScratch.
+			circularCells addAll: cells ].
 	cells do: [ :cell | self setCircular: cell ].
 	^ nil
 ]
@@ -234,6 +287,18 @@ SFEngine >> follow: next from: aFormulaCell in: open [
 		ifFalse: [ self open: next in: open ]
 ]
 
+{ #category : 'links' }
+SFEngine >> followLinks [
+	"When another workbook changed, compute again the formulas that read one."
+
+	| state |
+	linkedCells ifEmpty: [ ^ self ].
+	state := self linkState.
+	state = seenLinks ifTrue: [ ^ self ].
+	seenLinks := state.
+	self makeDirtyAgain: linkedCells
+]
+
 { #category : 'dependencies' }
 SFEngine >> forgetDynamicPrecedentsOf: aFormulaCell [
 
@@ -255,10 +320,11 @@ SFEngine >> formulaRemoved: aFormulaCell [
 
 { #category : 'computing' }
 SFEngine >> giveUpOn: cells [
-	"These arrays need cells that they fill themselves."
+	"These arrays come to no rest."
 
+	self startFromScratch.
+	circularCells addAll: cells.
 	cells do: [ :cell |
-			self removeSpillOf: cell.
 			self setCircular: cell.
 			cell sheet removeDirty: cell ]
 ]
@@ -269,9 +335,14 @@ SFEngine >> initialize [
 	super initialize.
 	volatileCells := OrderedCollection new.
 	spillingCells := OrderedCollection new.
+	linkedCells := IdentitySet new.
+	circularCells := IdentitySet new.
+	repeatedCells := IdentitySet new.
 	isComputing := false.
 	isConnected := false.
 	isSettled := false.
+	isFromScratch := true.
+	changeCount := 0.
 	computationCount := 0
 ]
 
@@ -279,11 +350,14 @@ SFEngine >> initialize [
 SFEngine >> is: anArea freeFor: aFormulaCell [
 	"Whether no contents are in the area. Of two arrays that want the same cell, the first one in the order of the sheet gets it."
 
-	| others |
+	| others stronger |
 	(anArea sheet hasContentsIn: anArea besides: aFormulaCell) ifTrue: [ ^ false ].
 	others := anArea sheet anchors select: [ :cell |
 		          cell ~~ aFormulaCell and: [ (cell spillArea intersectionWith: anArea) isNotNil ] ].
-	(others anySatisfy: [ :cell | cell formula area isNotNil or: [ cell comesBefore: aFormulaCell ] ]) ifTrue: [ ^ false ].
+	stronger := others select: [ :cell | cell formula area isNotNil or: [ cell comesBefore: aFormulaCell ] ].
+	stronger ifNotEmpty: [ "One that is not computed yet may want the space only because this one does not have it."
+			(stronger anySatisfy: [ :cell | cell isDirty ]) ifTrue: [ self startFromScratch ].
+			^ false ].
 	others do: [ :cell |
 			self removeSpillOf: cell.
 			self makeDirty: cell ].
@@ -296,14 +370,53 @@ SFEngine >> isComputing [
 	^ isComputing
 ]
 
+{ #category : 'links' }
+SFEngine >> isLocal: anArea [
+
+	^ anArea sheet workbook == workbook
+]
+
 { #category : 'circles' }
 SFEngine >> iterateOver: cells [
-	"Compute the cells in the order of the sheet, each with the last values of the others, until the values change no more."
+	"Compute the cells in the order of the sheet, each with the last values of the others, until the values change no more. When another cell must be computed first, start later with the same values."
 
+	| before needed isFinished |
+	cells first countAttempt > self maximumAttempts ifTrue: [
+			cells do: [ :cell | self setCircular: cell ].
+			^ nil ].
 	cells do: [ :cell |
 			cell isDirty: false.
 			cell result ifNil: [ cell result: 0.0 ] ].
-	^ [ self neededInIterationOver: cells ] ensure: [ cells do: [ :cell | cell isDirty: true ] ]
+	before := cells collect: [ :cell | cell result ].
+	circle := cells asIdentitySet.
+	isFinished := false.
+	[
+		needed := self neededInIterationOver: cells.
+		isFinished := needed isNil ] ensure: [
+			isFinished ifFalse: [ cells with: before do: [ :cell :value | cell result == value ifFalse: [ self store: value in: cell ] ] ].
+			circle := nil.
+			cells do: [ :cell | cell isDirty: true ] ].
+	linkedCells ifNotEmpty: [ seenLinks := self linkState ].
+	^ needed
+]
+
+{ #category : 'links' }
+SFEngine >> linkState [
+	"The workbooks that mine can reach, each with the count of its changes."
+
+	| seen waiting |
+	seen := IdentitySet new.
+	waiting := OrderedCollection withAll: workbook linkedWorkbooks.
+	^ Array streamContents: [ :stream |
+			  [ waiting isEmpty ] whileFalse: [
+					  | book |
+					  book := waiting removeFirst.
+					  (seen includes: book) ifFalse: [
+							  seen add: book.
+							  stream
+								  nextPut: book;
+								  nextPut: book engine changeCount.
+							  waiting addAll: book linkedWorkbooks ] ] ]
 ]
 
 { #category : 'changes' }
@@ -311,27 +424,33 @@ SFEngine >> makeDirty: aFormulaCell [
 	"Mark the cell and all that depend on it. The dependents of a dirty cell are dirty already."
 
 	| waiting |
-	aFormulaCell isDirty ifTrue: [ ^ self ].
+	(self mark: aFormulaCell) ifFalse: [ ^ self ].
 	isSettled := false.
 	waiting := OrderedCollection with: aFormulaCell.
-	aFormulaCell sheet addDirty: aFormulaCell.
 	[ waiting isEmpty ] whileFalse: [
-			| cell mark |
+			| cell follow |
 			cell := waiting removeLast.
-			mark := [ :dependent |
-				        dependent isDirty ifFalse: [
-						        dependent sheet addDirty: dependent.
-						        waiting addLast: dependent ] ].
+			follow := [ :dependent | (self mark: dependent) ifTrue: [ waiting addLast: dependent ] ].
 			cell spillArea
-				ifNil: [ cell sheet dependentsOfRow: cell row column: cell column do: mark ]
-				ifNotNil: [ :area | cell sheet dependentsOfArea: area do: mark ] ]
+				ifNil: [ cell sheet dependentsOfRow: cell row column: cell column do: follow ]
+				ifNotNil: [ :area | cell sheet dependentsOfArea: area do: follow ] ]
+]
+
+{ #category : 'changes' }
+SFEngine >> makeDirtyAgain: cells [
+	"These cells have an old value now. When an array is in a circle, only a computation from scratch says whether it still is."
+
+	circularCells ifNotEmpty: [ ^ isConnected := false ].
+	cells do: [ :cell | self makeDirty: cell ]
 ]
 
 { #category : 'spilling' }
 SFEngine >> makeDirtyAround: aFormulaCell in: anArea [
-	"The cells of the area have other values now. The formula itself is being computed."
+	"The cells of the area have other values now."
 
-	anArea sheet dependentsOfArea: anArea do: [ :cell | cell == aFormulaCell ifFalse: [ self makeDirty: cell ] ]
+	anArea sheet
+		dependentsOfArea: anArea
+		do: [ :cell | (cell == aFormulaCell and: [ cell ~~ storingCell ]) ifFalse: [ self makeDirty: cell ] ]
 ]
 
 { #category : 'changes' }
@@ -344,7 +463,21 @@ SFEngine >> makeDirtyWhatWasBlockedIn: anArea [
 { #category : 'changes' }
 SFEngine >> makeVolatileCellsDirty [
 
-	volatileCells do: [ :cell | self makeDirty: cell ]
+	volatileCells ifEmpty: [ ^ self ].
+	changeCount := changeCount + 1.
+	self makeDirtyAgain: volatileCells
+]
+
+{ #category : 'changes' }
+SFEngine >> mark: aFormulaCell [
+	"Make one cell dirty. Answer whether it was not. A cell that changes what it read itself must be computed again, when its turn is over."
+
+	aFormulaCell == storingCell ifTrue: [
+			repeatedCells add: aFormulaCell.
+			^ false ].
+	(aFormulaCell isDirty or: [ circle isNotNil and: [ circle includes: aFormulaCell ] ]) ifTrue: [ ^ false ].
+	aFormulaCell sheet addDirty: aFormulaCell.
+	^ true
 ]
 
 { #category : 'private' }
@@ -356,9 +489,9 @@ SFEngine >> maximumAttempts [
 
 { #category : 'computing' }
 SFEngine >> maximumRounds [
-	"How often the arrays may push each other around."
+	"How often the arrays may push each other around. In a chain of arrays, each round may find only the next one."
 
-	^ 50
+	^ 50 + spillingCells size
 ]
 
 { #category : 'computing' }
@@ -366,21 +499,22 @@ SFEngine >> needArea: anArea [
 	"Make sure that the cells of an area have their values. A formula that is being computed stops here when they do not."
 
 	| cells |
-	isComputing ifFalse: [ self prepare ].
-	cells := anArea sheet dirtyCellsIn: anArea.
-	cells isEmpty ifTrue: [ ^ self ].
 	isComputing ifTrue: [
+			cells := anArea sheet dirtyCellsIn: anArea.
+			cells ifEmpty: [ ^ self ].
 			SFCellsNeeded new
 				cells: cells;
 				signal ].
-	self compute: cells.
+	self prepare.
 	"A computed formula may have filled cells of the area, or freed them."
-	self settleSpills
+	[ (cells := anArea sheet dirtyCellsIn: anArea) isEmpty ] whileFalse: [
+			self compute: cells.
+			self settleSpills ]
 ]
 
 { #category : 'private' }
 SFEngine >> neededBy: aBlock [
-	"The cells that the block could not read, or nil when it went to its end."
+	"The cells that the block could not read, or nil when it went to its end. Cells of another workbook are for the engine that waits there."
 
 	| before |
 	before := isComputing.
@@ -390,19 +524,24 @@ SFEngine >> neededBy: aBlock [
 			  aBlock value.
 			  nil ]
 			  on: SFCellsNeeded
-			  do: [ :needed | needed return: needed cells ] ] ensure: [ isComputing := before ]
+			  do: [ :needed |
+					  needed cells first sheet workbook == workbook
+						  ifTrue: [ needed return: needed cells ]
+						  ifFalse: [ needed pass ] ] ] ensure: [ isComputing := before ]
 ]
 
 { #category : 'circles' }
 SFEngine >> neededInIterationOver: cells [
+	"A circle may go through another workbook, which must see the new values in each round."
 
 	workbook maximumIterations timesRepeat: [
 			| change |
 			change := 0.0.
+			linkedCells ifNotEmpty: [ changeCount := changeCount + 1 ].
 			cells do: [ :cell |
 					| before |
 					before := cell value.
-					(self evaluate: cell) ifNotNil: [ :needed | ^ needed ].
+					(self evaluateAgain: cell) ifNotNil: [ :needed | ^ needed ].
 					change := change max: (self changeFrom: before to: cell value) ].
 			change < workbook maximumChange ifTrue: [ ^ nil ] ].
 	^ nil
@@ -426,6 +565,7 @@ SFEngine >> prepare [
 	"Before the first cell is read, find out who depends on whom, and which cells the arrays fill."
 
 	isConnected ifFalse: [ self connectAll ].
+	self followLinks.
 	self settleSpills
 ]
 
@@ -437,6 +577,18 @@ SFEngine >> removeSpillOf: aFormulaCell [
 	aFormulaCell sheet removeSpillOf: aFormulaCell.
 	self makeDirtyAround: aFormulaCell in: old.
 	self makeDirtyWhatWasBlockedIn: old
+]
+
+{ #category : 'spilling' }
+SFEngine >> repeatCells [
+	"These arrays changed what they read themselves."
+
+	| cells |
+	repeatedCells ifEmpty: [ ^ self ].
+	cells := repeatedCells.
+	repeatedCells := IdentitySet new.
+	self startFromScratch.
+	cells do: [ :cell | self makeDirty: cell ]
 ]
 
 { #category : 'private' }
@@ -472,15 +624,27 @@ SFEngine >> settleSpills [
 	"Compute the formulas that may fill other cells until no one changes the space of another."
 
 	| cells rounds |
+	(isSettled and: [ isConnected ]) ifTrue: [ ^ self ].
 	rounds := 0.
-	[ isSettled ] whileFalse: [
-			isSettled := true.
-			cells := spillingCells select: [ :cell | cell isDirty ].
-			cells ifNotEmpty: [
-					rounds := rounds + 1.
-					rounds > self maximumRounds ifTrue: [ ^ self giveUpOn: cells ].
-					isSettled := false.
-					self compute: (cells sorted: [ :a :b | a comesBefore: b ]) ] ]
+	[
+		isConnected ifFalse: [
+				self connectAll.
+				rounds := 0 ].
+		cells := spillingCells select: [ :cell | cell isDirty ].
+		cells isEmpty ] whileFalse: [
+			rounds := rounds + 1.
+			rounds > self maximumRounds
+				ifTrue: [ self giveUpOn: cells ]
+				ifFalse: [ self compute: (cells sorted: [ :a :b | a comesBefore: b ]) ] ].
+	isSettled := true.
+	isFromScratch := false
+]
+
+{ #category : 'spilling' }
+SFEngine >> startFromScratch [
+	"The values may depend on the edits that came before. Forget them, unless there were none. With iteration they always depend on what was there."
+
+	(isFromScratch or: [ workbook isIterative ]) ifFalse: [ isConnected := false ]
 ]
 
 { #category : 'spilling' }

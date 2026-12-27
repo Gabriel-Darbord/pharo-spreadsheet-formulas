@@ -1,6 +1,8 @@
 "
 I change cells of random sheets, one after the other. After each change I compare two workbooks: one that computed only what changed, and a new one that computed everything.
 
+The sheets are those of `SFRandomSheets`, which are also compared with LibreOffice, and those of `SFRandomArrays`, whose arrays fill other cells.
+
 ```smalltalk
 SFEditCheck new runFrom: 1 to: 10 edits: 20; failures
 ```
@@ -10,7 +12,8 @@ Class {
 	#superclass : 'Object',
 	#instVars : [
 		'failures',
-		'count'
+		'count',
+		'makers'
 	],
 	#category : 'SpreadsheetFormulas-Conformance',
 	#package : 'SpreadsheetFormulas-Conformance'
@@ -68,13 +71,23 @@ SFEditCheck >> initialize [
 
 	super initialize.
 	failures := OrderedCollection new.
-	count := 0
+	count := 0.
+	makers := {
+		          SFRandomSheets.
+		          SFRandomArrays }
 ]
 
 { #category : 'testing' }
 SFEditCheck >> isGood [
 
 	^ count > 0 and: [ failures isEmpty ]
+]
+
+{ #category : 'accessing' }
+SFEditCheck >> makers: someClasses [
+	"The classes that make the sheets: SFRandomSheets, SFRandomArrays, or both."
+
+	makers := someClasses
 ]
 
 { #category : 'reporting' }
@@ -96,7 +109,7 @@ SFEditCheck >> report [
 
 { #category : 'running' }
 SFEditCheck >> runFrom: firstSeed to: lastSeed edits: anInteger [
-	"Each seed gives two sheets. They get this number of edits."
+	"Each seed gives two sheets of each kind. They get this number of edits."
 
-	firstSeed to: lastSeed do: [ :seed | self edit: (SFRandomSheets seed: seed) times: anInteger ]
+	firstSeed to: lastSeed do: [ :seed | makers do: [ :maker | self edit: (maker seed: seed) times: anInteger ] ]
 ]

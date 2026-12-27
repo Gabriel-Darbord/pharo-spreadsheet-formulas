@@ -230,6 +230,13 @@ SFWorkbook >> linkedWorkbookNamed: aString [
 	^ linkedWorkbooks at: aString asLowercase ifAbsent: [ nil ]
 ]
 
+{ #category : 'definitions' }
+SFWorkbook >> linkedWorkbooks [
+	"In the order of their names, so that two equal lists are the same workbooks."
+
+	^ linkedWorkbooks keys sorted collect: [ :key | linkedWorkbooks at: key ]
+]
+
 { #category : 'accessing' }
 SFWorkbook >> maximumChange [
 	"An iteration ends when no value changes more than this."
