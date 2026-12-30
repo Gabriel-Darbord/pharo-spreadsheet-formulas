@@ -56,6 +56,12 @@ SFNumberFormatSection >> dayNames [
 ]
 
 { #category : 'writing' }
+SFNumberFormatSection >> decimalPlaces [
+
+	^ (self pointIndex to: tokens size) count: [ :index | (tokens at: index) key == #digit ]
+]
+
+{ #category : 'writing' }
 SFNumberFormatSection >> decimalText: digits from: start [
 
 	| index needed |
@@ -75,6 +81,14 @@ SFNumberFormatSection >> decimalText: digits from: start [
 						  ifFalse: [ token key == #comma ifFalse: [ stream << token value ] ] ] ]
 ]
 
+{ #category : 'writing' }
+SFNumberFormatSection >> digitOf: digits fromRight: count placeholder: placeholder [
+
+	^ count < digits size
+		  ifTrue: [ digits at: digits size - count ]
+		  ifFalse: [ self paddingFor: placeholder ]
+]
+
 { #category : 'reading' }
 SFNumberFormatSection >> findMinutes [
 	"The letter m stands for minutes after hours and before seconds, and for months elsewhere."
@@ -87,30 +101,6 @@ SFNumberFormatSection >> findMinutes [
 							 (index > 1 and: [ (parts at: index - 1) value first = $h ]) or: [
 								 index < parts size and: [ (parts at: index + 1) value first = $s ] ] ] ]) ifTrue: [
 				token value: (String new: token value size withAll: $n) ] ]
-]
-
-{ #category : 'writing' }
-SFNumberFormatSection >> fractionFor: aFraction denominator: someTokens [
-	"The numerator and the denominator. The format gives the denominator, or how many digits it may have."
-
-	| written best bestError |
-	written := String new join: (someTokens collect: [ :token | token value ]).
-	((written allSatisfy: [ :each | each isDigit ]) and: [ written asInteger > 0 ]) ifTrue: [
-			^ {
-				  (aFraction * written asInteger) rounded.
-				  written asInteger } ].
-	best := { 0. 1 }.
-	bestError := aFraction.
-	1 to: (10 raisedTo: (written size min: 4)) - 1 do: [ :denominator |
-			| numerator error |
-			numerator := (aFraction * denominator + (1 / 2)) floor.
-			error := (aFraction - (numerator / denominator)) abs.
-			error < bestError ifTrue: [
-					bestError := error.
-					best := {
-						        numerator.
-						        denominator } ] ].
-	^ best
 ]
 
 { #category : 'writing' }
@@ -132,15 +122,18 @@ SFNumberFormatSection >> indexOf: aSymbol [
 ]
 
 { #category : 'writing' }
+SFNumberFormatSection >> integerPlaces [
+
+	^ (1 to: self pointIndex - 1) count: [ :index | (tokens at: index) key == #digit ]
+]
+
+{ #category : 'writing' }
 SFNumberFormatSection >> integerText: digits upTo: end isGrouped: isGrouped [
 	"Give the digits to the places from the right. The first place takes all that are left."
 
-	| parts rest first count |
+	| parts first count |
 	parts := OrderedCollection new.
-	rest := digits = '0'
-		        ifTrue: [ '' ]
-		        ifFalse: [ digits ].
-	first := tokens findFirst: [ :token | token key == #digit ].
+	first := self indexOf: #digit.
 	count := 0.
 	end to: 1 by: -1 do: [ :index |
 			| token |
@@ -148,24 +141,18 @@ SFNumberFormatSection >> integerText: digits upTo: end isGrouped: isGrouped [
 			token key == #digit
 				ifTrue: [
 						[
-							rest isEmpty
-								ifTrue: [
-										parts addFirst: (token value = '#'
-												 ifTrue: [ '' ]
-												 ifFalse: [
-														 token value = '0'
-															 ifTrue: [ '0' ]
-															 ifFalse: [ ' ' ] ]) ]
-								ifFalse: [
-										parts addFirst: rest last asString.
-										rest := rest allButLast ].
-							parts first isEmpty ifFalse: [
-								(isGrouped and: [ count > 0 and: [ count \\ 3 = 0 and: [ parts first ~= ' ' ] ] ]) ifTrue: [
-									parts at: 1 put: parts first , ',' ] ].
+							| character |
+							character := self digitOf: digits fromRight: count placeholder: token value.
+							character ifNotNil: [
+									self
+										prepend: character
+										to: parts
+										after: count
+										grouped: isGrouped ].
 							count := count + 1.
-							index = first and: [ rest isNotEmpty ] ] whileTrue ]
-				ifFalse: [ (#( #literal #percent #slash ) includes: token key) ifTrue: [ parts addFirst: token value ] ] ].
-	((first = 0 or: [ first > end ]) and: [ rest isNotEmpty and: [ self has: #digit ] ]) ifTrue: [ parts add: rest ].
+							index = first and: [ count < digits size ] ] whileTrue ]
+				ifFalse: [ (#( literal percent slash ) includes: token key) ifTrue: [ parts addFirst: token value ] ] ].
+	first > end ifTrue: [ parts add: digits ].
 	^ String new join: parts
 ]
 
@@ -175,12 +162,10 @@ SFNumberFormatSection >> isDate [
 	^ (self has: #date) or: [ self has: #elapsed ]
 ]
 
-{ #category : 'testing' }
-SFNumberFormatSection >> isFraction [
+{ #category : 'writing' }
+SFNumberFormatSection >> lastIntegerPlace [
 
-	| slash |
-	slash := self indexOf: #slash.
-	^ slash > 1 and: [ slash < tokens size and: [ (tokens at: slash - 1) key == #digit ] ]
+	^ (1 to: self pointIndex - 1) findLast: [ :index | (tokens at: index) key == #digit ]
 ]
 
 { #category : 'writing' }
@@ -190,10 +175,39 @@ SFNumberFormatSection >> monthNames [
 ]
 
 { #category : 'writing' }
+SFNumberFormatSection >> paddingFor: placeholder [
+
+	placeholder = '#' ifTrue: [ ^ nil ].
+	^ placeholder = '0'
+		  ifTrue: [ $0 ]
+		  ifFalse: [ Character space ]
+]
+
+{ #category : 'writing' }
 SFNumberFormatSection >> partFrom: start to: stop [
 	"A section with only some of my tokens."
 
 	^ self class new setTokens: (tokens copyFrom: start to: stop)
+]
+
+{ #category : 'writing' }
+SFNumberFormatSection >> pointIndex [
+
+	| point |
+	point := self indexOf: #point.
+	^ point = 0
+		  ifTrue: [ tokens size + 1 ]
+		  ifFalse: [ point ]
+]
+
+{ #category : 'writing' }
+SFNumberFormatSection >> prepend: character to: parts after: count grouped: grouped [
+
+	(grouped and: [ count > 0 and: [ count \\ 3 = 0 ] ]) ifTrue: [
+			parts addFirst: (character = Character space
+					 ifTrue: [ ' ' ]
+					 ifFalse: [ ',' ]) ].
+	parts addFirst: character asString
 ]
 
 { #category : 'reading' }
@@ -235,6 +249,23 @@ SFNumberFormatSection >> readLettersFrom: source [
 ]
 
 { #category : 'reading' }
+SFNumberFormatSection >> readLiteral: character from: source [
+
+	character = $" ifTrue: [ ^ self add: #literal text: (source upTo: $") ].
+	character = $\ ifTrue: [
+			source atEnd ifFalse: [ self add: #literal text: source next asString ].
+			^ self ].
+	character = $_ ifTrue: [
+			source atEnd ifFalse: [ source next ].
+			^ self add: #literal text: ' ' ].
+	character = $* ifTrue: [
+			source atEnd ifFalse: [ source next ].
+			^ self ].
+	character = $[ ifTrue: [ ^ self readBracket: (source upTo: $]) ].
+	character = $@ ifTrue: [ ^ self add: #text text: '' ]
+]
+
+{ #category : 'reading' }
 SFNumberFormatSection >> readPointFrom: source [
 	"A point after seconds begins their fraction."
 
@@ -261,21 +292,32 @@ SFNumberFormatSection >> readTokenFrom: source [
 	('ymdhsYMDHS' includes: character) ifTrue: [
 			source skip: -1.
 			^ self readLettersFrom: source ].
-	character = $" ifTrue: [ ^ self add: #literal text: (source upTo: $") ].
-	character = $\ ifTrue: [ ^ source atEnd ifFalse: [ self add: #literal text: source next asString ] ].
-	character = $_ ifTrue: [
-			source atEnd ifFalse: [ source next ].
-			^ self add: #literal text: ' ' ].
-	character = $* ifTrue: [ ^ source atEnd ifFalse: [ source next ] ].
-	character = $[ ifTrue: [ ^ self readBracket: (source upTo: $]) ].
-	character = $@ ifTrue: [ ^ self add: #text text: '' ].
-	(character = $E and: [ source atEnd not and: [ '+-' includes: source peek ] ]) ifTrue: [
-		^ self add: #exponent text: source next asString ].
+	('"_*\[@' includes: character) ifTrue: [ ^ self readLiteral: character from: source ].
+	(character asUppercase = $E and: [ source atEnd not and: [ '+-' includes: source peek ] ]) ifTrue: [
+		^ self add: #exponent text: (String with: character with: source next) ].
 	character = $. ifTrue: [ ^ self readPointFrom: source ].
-	character = $, ifTrue: [ ^ self add: #comma text: ',' ].
+	character = $, ifTrue: [
+			^ self
+				  add: ((self has: #digit)
+						   ifTrue: [ #comma ]
+						   ifFalse: [ #literal ])
+				  text: ',' ].
 	character = $% ifTrue: [ ^ self add: #percent text: '%' ].
 	character = $/ ifTrue: [ ^ self add: #slash text: '/' ].
 	self add: #literal text: character asString
+]
+
+{ #category : 'writing' }
+SFNumberFormatSection >> scale [
+	"A comma after the last integer or fractional place divides by a thousand."
+
+	| last integer point commas |
+	point := self pointIndex.
+	integer := self lastIntegerPlace.
+	last := tokens findLast: [ :token | token key == #digit ].
+	commas := (1 to: tokens size) count: [ :i |
+		          (tokens at: i) key == #comma and: [ i > last or: [ i > integer and: [ i < point ] ] ] ].
+	^ (tokens count: [ :token | token key == #percent ]) * 2 - (commas * 3)
 ]
 
 { #category : 'writing' }
@@ -375,6 +417,24 @@ SFNumberFormatSection >> textOfDatePart: letters with: parts hasHalf: hasHalf [
 ]
 
 { #category : 'writing' }
+SFNumberFormatSection >> textOfDecimal: decimal scientific: scientific [
+
+	| places written count grouped integer |
+	places := self decimalPlaces.
+	written := (decimal roundedToPlaces: places) digitsWithPlaces: places.
+	count := written size - places.
+	grouped := (1 to: self lastIntegerPlace) anySatisfy: [ :index | (tokens at: index) key == #comma ].
+	integer := written first: count.
+	integer = '0' ifTrue: [
+			integer := scientific
+				           ifTrue: [ String new: self integerPlaces withAll: $0 ]
+				           ifFalse: [ '' ] ].
+	^ String streamContents: [ :stream |
+			  stream << (self integerText: integer upTo: self pointIndex - 1 isGrouped: grouped)
+			  << (self decimalText: (written allButFirst: count) from: self pointIndex) ]
+]
+
+{ #category : 'writing' }
 SFNumberFormatSection >> textOfDuration: letters seconds: anInteger [
 
 	| unit |
@@ -385,40 +445,6 @@ SFNumberFormatSection >> textOfDuration: letters seconds: anInteger [
 					        ifTrue: [ 1 ]
 					        ifFalse: [ 60 ] ].
 	^ anInteger // unit printPaddedWith: $0 to: letters size
-]
-
-{ #category : 'writing' }
-SFNumberFormatSection >> textOfFraction: aNumber [
-
-	| slash first last whole number fraction denominator numeratorPart wholePart end |
-	slash := self indexOf: #slash.
-	first := slash - 1.
-	[ first > 1 and: [ (tokens at: first - 1) key == #digit ] ] whileTrue: [ first := first - 1 ].
-	last := slash.
-	[
-		last < tokens size and: [
-			(tokens at: last + 1) key == #digit or: [ (tokens at: last + 1) value allSatisfy: [ :each | each isDigit ] ] ] ] whileTrue: [
-		last := last + 1 ].
-	wholePart := self partFrom: 1 to: first - 1.
-	numeratorPart := self partFrom: first to: slash - 1.
-	end := (self partFrom: last + 1 to: tokens size) textOfString: ''.
-	number := (SFDecimal fromFloat: aNumber asFloat) asFloat asTrueFraction.
-	whole := (wholePart has: #digit)
-		         ifTrue: [ number floor ]
-		         ifFalse: [ 0 ].
-	fraction := self fractionFor: number - whole denominator: (tokens copyFrom: slash + 1 to: last).
-	(fraction first = fraction last and: [ wholePart has: #digit ]) ifTrue: [
-			whole := whole + 1.
-			fraction := { 0. 1 } ].
-	denominator := fraction last printString.
-	^ (fraction first = 0 and: [ wholePart has: #digit ])
-		  ifTrue: [
-		  (wholePart integerText: whole printString upTo: first - 1 isGrouped: false) , (String new: last - first + 1 withAll: $ ) , end ]
-		  ifFalse: [
-				  (String streamContents: [ :stream |
-						   stream << (wholePart integerText: whole printString upTo: first - 1 isGrouped: false)
-						   << (numeratorPart integerText: fraction first printString upTo: slash - first isGrouped: false) << '/' << denominator ])
-				  , (String new: (last - slash - denominator size max: 0) withAll: $ ) , end ]
 ]
 
 { #category : 'writing' }
@@ -436,59 +462,43 @@ SFNumberFormatSection >> textOfHalf: aString hours: anInteger [
 { #category : 'writing' }
 SFNumberFormatSection >> textOfNumber: aNumber [
 
+	| slash fraction |
 	((self has: #general) or: [ self has: #text ]) ifTrue: [ ^ self textWithGeneral: aNumber ].
 	(self has: #exponent) ifTrue: [ ^ self textOfScientific: aNumber ].
-	self isFraction ifTrue: [ ^ self textOfFraction: aNumber ].
+	slash := self indexOf: #slash.
+	slash > 0 ifTrue: [
+			fraction := SFFractionFormat new.
+			(fraction read: tokens slash: slash) ifTrue: [ ^ fraction textOf: aNumber ] ].
 	^ self textOfPlain: aNumber
 ]
 
 { #category : 'writing' }
 SFNumberFormatSection >> textOfPlain: aNumber [
 
-	| last scale decimal point places written count isGrouped |
-	last := tokens findLast: [ :token | token key == #digit ].
-	point := self indexOf: #point.
-	point = 0 ifTrue: [ point := tokens size + 1 ].
-	scale := (tokens count: [ :token | token key == #percent ]) * 2.
-	last + 1 to: tokens size do: [ :index | (tokens at: index) key == #comma ifTrue: [ scale := scale - 3 ] ].
-	isGrouped := (1 to: (last min: point)) anySatisfy: [ :index | (tokens at: index ifAbsent: [ nil -> nil ]) key == #comma ].
-	places := (point to: tokens size) count: [ :index | (tokens at: index) key == #digit ].
-	decimal := (SFDecimal fromFloat: aNumber asFloat) scaledBy: scale.
-	written := (decimal roundedToPlaces: places) digitsWithPlaces: places.
-	count := written size - places.
-	^ (self integerText: (written first: count) upTo: point - 1 isGrouped: isGrouped)
-	  , (self decimalText: (written allButFirst: count) from: point)
+	^ self textOfDecimal: ((SFDecimal fromFloat: aNumber asFloat) scaledBy: self scale) scientific: false
 ]
 
 { #category : 'writing' }
 SFNumberFormatSection >> textOfScientific: aNumber [
-	"The exponent is a multiple of the number of places before the point."
+	"The power is a multiple of the number of places before the point. In scientific notation % is literal and a trailing comma does not scale."
 
-	| exponentIndex mantissa point width places decimal power rest number written |
-	exponentIndex := self indexOf: #exponent.
-	mantissa := self partFrom: 1 to: exponentIndex - 1.
-	rest := self partFrom: exponentIndex + 1 to: tokens size.
-	point := self indexOf: #point.
-	(point = 0 or: [ point > exponentIndex ]) ifTrue: [ point := exponentIndex ].
-	width := ((1 to: point - 1) count: [ :index | (tokens at: index) key == #digit ]) max: 1.
-	places := (point to: exponentIndex - 1) count: [ :index | (tokens at: index) key == #digit ].
-	power := 0.
-	number := aNumber asFloat.
-	number = 0.0 ifFalse: [
-			decimal := SFDecimal fromFloat: number.
-			power := decimal integerDigitCount - 1 // width * width.
-			"Rounding may give one digit more."
-			((decimal scaledBy: power negated) roundedToPlaces: places) integerDigitCount > width ifTrue: [ power := power + width ].
-			number := (decimal scaledBy: power negated) asFloat ].
-	written := rest textOfPlain: power abs.
+	| index mantissa marker rest width decimal power scaled |
+	index := self indexOf: #exponent.
+	mantissa := self partFrom: 1 to: index - 1.
+	marker := (tokens at: index) value.
+	rest := self partFrom: index + 1 to: tokens size.
+	width := mantissa integerPlaces max: 1.
+	decimal := SFDecimal fromFloat: aNumber asFloat.
+	power := decimal integerDigitCount - 1 // width * width.
+	scaled := decimal scaledBy: power negated.
+	(scaled roundedToPlaces: mantissa decimalPlaces) integerDigitCount > width ifTrue: [
+			power := power + width.
+			scaled := decimal scaledBy: power negated ].
 	^ String streamContents: [ :stream |
 			  stream
-				  << (mantissa textOfPlain: number);
-				  nextPut: $E.
-			  power < 0
-				  ifTrue: [ stream nextPut: $- ]
-				  ifFalse: [ (tokens at: exponentIndex) value = '+' ifTrue: [ stream nextPut: $+ ] ].
-			  stream << written ]
+				  << (mantissa textOfDecimal: scaled scientific: true);
+				  nextPut: marker first.
+			  rest writeExponent: power showPlus: marker last = $+ on: stream ]
 ]
 
 { #category : 'writing' }
@@ -509,4 +519,19 @@ SFNumberFormatSection >> textWithGeneral: aNumber [
 					  stream << ((#( #general #text ) includes: token key)
 						   ifTrue: [ (SFDecimal fromFloat: aNumber asFloat) generalString ]
 						   ifFalse: [ token value ]) ] ]
+]
+
+{ #category : 'writing' }
+SFNumberFormatSection >> writeExponent: power showPlus: showPlus on: stream [
+	"The sign goes immediately before the first placeholder, after any literal."
+
+	| first field |
+	first := self indexOf: #digit.
+	first = 0 ifTrue: [ first := tokens size + 1 ].
+	1 to: first - 1 do: [ :i | (tokens at: i) key == #comma ifFalse: [ stream << (tokens at: i) value ] ].
+	power < 0
+		ifTrue: [ stream nextPut: $- ]
+		ifFalse: [ showPlus ifTrue: [ stream nextPut: $+ ] ].
+	field := self partFrom: first to: tokens size.
+	stream << (field integerText: power abs printString upTo: tokens size - first + 1 isGrouped: false)
 ]

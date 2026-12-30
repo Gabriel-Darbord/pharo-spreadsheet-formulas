@@ -10,6 +10,15 @@ Class {
 }
 
 { #category : 'tests' }
+SFNumberFormatTest >> testCommas [
+
+	self
+		assert: '=TEXT(1234567,"#,.#,")' gives: '1.2';
+		assert: '=TEXT(1234567,",#")' gives: ',1234567';
+		assert: '=TEXT(12,"?,???")' gives: '   12'
+]
+
+{ #category : 'tests' }
 SFNumberFormatTest >> testDates [
 
 	self
@@ -18,6 +27,32 @@ SFNumberFormatTest >> testDates [
 		assert: '=TEXT(45351,"ddd dd/mm/yy")' gives: 'Thu 29/02/24';
 		assert: '=TEXT(0.75,"h:mm AM/PM")' gives: '6:00 PM';
 		assert: '=TEXT(1.5,"[h]:mm:ss")' gives: '36:00:00'
+]
+
+{ #category : 'tests' }
+SFNumberFormatTest >> testExponents [
+
+	self
+		assert: '=TEXT(3200,"0.0e+|00")' gives: '3.2e|+03';
+		assert: '=TEXT(0.0032,"0.0E-|#")' gives: '3.2E|-3';
+		assert: '=TEXT(0,"##.##e+??")' gives: '00.e+ 0';
+		assert: '=TEXT(0.00032,"##.0e+0")' gives: '3.2e-4';
+		assert: '=TEXT(999.99,"0.0E+00")' gives: '1.0E+03';
+		assert: '=TEXT(3200,"0%e+0")' gives: '3%e+3'
+]
+
+{ #category : 'tests' }
+SFNumberFormatTest >> testFractions [
+
+	self
+		assert: '=TEXT(-4.75,"#\:#=/=#")' gives: '-4:3=/=4';
+		assert: '=TEXT(0.75,"#\:#=/=#")' gives: '3=/=4';
+		assert: '=TEXT(3,"#\:?=/=#")' gives: '3      ';
+		assert: '=TEXT(3,"#\:#=/=#")' gives: '3';
+		assert: '=TEXT(3.75,"#_#=/=#")' gives: '15 =/=4';
+		assert: '=TEXT(0,"#/#")' gives: '0/1';
+		assert: '=TEXT(1.75,"# ?0#/000")' gives: '1  03/004';
+		assert: '=TEXT(0.375,"# #/8")' gives: '3/8'
 ]
 
 { #category : 'tests' }
