@@ -147,11 +147,7 @@ SFFractionFormat >> textOf: aNumber in: aSection [
 { #category : 'writing' }
 SFFractionFormat >> writeFraction: pair on: stream [
 
-	| digits required |
-	required := numerator findFirst: [ :each | each value = '0' ].
-	digits := pair first printString.
-	required > 0 ifTrue: [ digits := pair first printPaddedWith: $0 to: numerator size - required + 1 ].
-	stream << (self integer: digits in: numerator) << bar.
+	stream << (self integer: pair first printString in: numerator) << bar.
 	denominator first key == #denominator ifTrue: [
 			stream << (self join: denominator).
 			^ self ].

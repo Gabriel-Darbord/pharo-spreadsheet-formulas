@@ -62,15 +62,24 @@ conventions. The formulas refer to these cells:
 | `=TEXT(1E11,"General")` | `"1E+11"` | `"100000000000"` | Excel switches to a power of ten sooner in TEXT. |
 | `=TEXT(0.75,"h A/P")` | `"6 P"` | `"6 p"` | Excel keeps the case of the short time marker. |
 
-In Excel, `TEXT` uses `General` when the only section has a condition that
-does not hold. It shows a power of ten for a nonzero magnitude below
-`1E-9` or at least `1E11`. This rule is specific to the format. Joining a
+In Excel mode, `TEXT` uses `General` when the only section has a condition
+that does not hold. Below `1E-4` in absolute value, it uses plain notation
+if all the digits fit in nine decimal places. For example, `1E-9` becomes
+`0.000000001`, but `1.234E-9` stays in scientific notation as `1.234E-09`.
+From `1E11` in absolute value it always uses scientific notation. In both
+cases the exponent form keeps up to six significant digits. Joining a
 number to a string with `&` still uses the usual conversion.
 
 The sign of an exponent follows the letter in LibreOffice. In Excel it
 goes just before the first digit position, after any literal. In fractions
 and exponents, `?` reserves a missing digit with a space in Excel and a
 figure space in LibreOffice.
+
+The examples with small numbers and optional digits in a numerator were
+also checked against the [General cases](https://github.com/SheetJS/ssf/blob/0df2ab980280401609eb6ea6b67c70d792ad73ca/test/general.json)
+and [fraction examples](https://github.com/SheetJS/ssf/blob/0df2ab980280401609eb6ea6b67c70d792ad73ca/test/oddities.json)
+of SheetJS SSF (Apache-2.0). These are third-party examples. The
+[POI comparison](checks.md) uses results stored by Excel.
 
 ### Which error wins
 

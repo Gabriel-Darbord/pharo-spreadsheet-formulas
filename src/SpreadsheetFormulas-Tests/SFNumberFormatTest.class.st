@@ -134,6 +134,19 @@ SFNumberFormatTest >> testNumbers [
 ]
 
 { #category : 'tests' }
+SFNumberFormatTest >> testOptionalNumeratorPlaces [
+
+	self assert: '=TEXT(0.6,"0?#/#")' gives: '0 3/5'.
+	{
+		SFConventions excel.
+		SFConventions libreOffice } do: [ :conventions |
+			book conventions: conventions.
+			self
+				assert: '=TEXT(12.3456789,"#0#00??/??")' gives: '01000/81';
+				assert: '=TEXT(0.6,"0##/#")' gives: '03/5' ]
+]
+
+{ #category : 'tests' }
 SFNumberFormatTest >> testSections [
 
 	self
@@ -142,6 +155,19 @@ SFNumberFormatTest >> testSections [
 		assert: '=TEXT("a","0;(0);zero;<@>")' gives: '<a>';
 		assert: '=TEXT(-5,"0.0")' gives: '-5.0';
 		assert: '=TEXT(5,"0"" km""")' gives: '5 km'
+]
+
+{ #category : 'tests' }
+SFNumberFormatTest >> testSmallNumbersInGeneral [
+
+	self
+		assert: '=TEXT(0.000012345,"General")' gives: '0.000012345';
+		assert: '=TEXT(0.00001234567,"General")' gives: '1.23457E-05';
+		assert: '=TEXT(1.234E-9,"General")' gives: '1.234E-09';
+		assert: '=TEXT(-1.234E-9,"[>=0]0.00")' gives: '-1.234E-09';
+		assert: '=TEXT(0.00012345678,"General")' gives: '0.000123457'.
+	book conventions: SFConventions libreOffice.
+	self assert: '=TEXT(0.00001234567,"General")' gives: '0.00001234567'
 ]
 
 { #category : 'tests' }

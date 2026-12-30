@@ -128,12 +128,13 @@ SFNumberFormatSection >> findMinutes [
 
 { #category : 'writing' }
 SFNumberFormatSection >> generalText: aNumber [
-	"Excel's TEXT allows eleven characters apart from the sign. Use up to nine fractional places, or six significant digits with an exponent."
+	"Below 1E-4 keep plain notation only if all significant digits fit in nine decimal places."
 
 	| decimal count |
 	decimal := SFDecimal fromFloat: aNumber asFloat.
 	count := decimal integerDigitCount.
-	(count between: -8 and: 11) ifFalse: [ ^ (decimal roundedToPlaces: 6 - count) withoutTrailingZeros scientificString ].
+	(count > 11 or: [ count < -3 and: [ decimal withoutTrailingZeros exponent < -9 ] ]) ifTrue: [
+		^ (decimal roundedToPlaces: 6 - count) withoutTrailingZeros scientificString ].
 	^ (decimal roundedToPlaces: ((10 - count min: 9) max: 0)) withoutTrailingZeros plainString
 ]
 
