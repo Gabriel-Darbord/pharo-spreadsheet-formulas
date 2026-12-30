@@ -217,3 +217,22 @@ SFConformanceTest >> testRandomSheetsAreTheSameForASeed [
 	other := SFRandomSheets seed: 7.
 	one places do: [ :place | self assert: (one contentAt: place) equals: (other contentAt: place) ]
 ]
+
+{ #category : 'tests' }
+SFConformanceTest >> testWrongTextCache [
+
+	| root check |
+	root := FileSystem memory root.
+	(root / 'text') ensureCreateDirectory.
+	root / 'text' / 'format.json' writeStreamDo: [ :stream |
+			stream << '{"syntax":"Excel","sheets":[{"name":"Tests","cells":['
+			<< '{"row":2,"column":1,"type":"text","value":"1,00","formula":"=TEXT(C2,B2)"},'
+			<< '{"row":2,"column":2,"type":"text","value":"0.00"},' << '{"row":2,"column":3,"type":"number","value":"1"}]}]}' ].
+	check := (SFFolderCheck on: root conventions: [ SFConventions excel ])
+		         checksEveryFormula: true;
+		         run;
+		         yourself.
+	self deny: check isGood.
+	self assert: check failures keys asArray equals: #( 'text/format Tests!A2' ).
+	self assert: (check failures values first includesSubstring: 'restored ''1.00''')
+]

@@ -98,6 +98,35 @@ SFWorkbookCheck >> checkTestsOf: aSheet with: values [
 	values keysDo: [ :point | (point y = 3 and: [ point x > 1 ]) ifTrue: [ self checkTest: point x in: aSheet with: values ] ]
 ]
 
+{ #category : 'running' }
+SFWorkbookCheck >> checkTextAt: point in: sheet stored: stored [
+	"Only column A is a test. Change C even for a constant format. TEXT must propagate an input error, then return exactly the original string."
+
+	| address original before changed after place |
+	testCount := testCount + 1.
+	cellCount := cellCount + 1.
+	address := SFAddress textForRow: point x column: 3.
+	original := sheet at: address.
+	before := sheet valueAtRow: point x column: point y.
+	sheet at: address put: SFError notAvailable.
+	changed := sheet valueAtRow: point x column: point y.
+	sheet at: address put: original.
+	after := sheet valueAtRow: point x column: point y.
+	(before = stored and: [ changed = SFError notAvailable and: [ after = stored ] ]) ifTrue: [ ^ self ].
+	place := self placeOf: point in: sheet.
+	differences at: place put: (String streamContents: [ :stream |
+				 stream
+					 << 'Stored ';
+					 print: stored;
+					 << ', computed ';
+					 print: before;
+					 << ', with #N/A ';
+					 print: changed;
+					 << ', restored ';
+					 print: after ]).
+	failures at: place put: (differences at: place)
+]
+
 { #category : 'accessing' }
 SFWorkbookCheck >> closeTestCount [
 
@@ -336,10 +365,13 @@ SFWorkbookCheck >> run [
 
 { #category : 'running' }
 SFWorkbookCheck >> runEveryFormula [
-	"Every formula is a test: its value must be the one that is stored in the file."
+	"Every formula with a stored value is a test. The POI text folder also checks each result after an edit."
 
+	| sheets |
 	self compute.
-	self checkFormulasOf: (plain storedValues associations collect: [ :each | (plain workbook sheetNamed: each key) -> each value ])
+	sheets := plain storedValues associations collect: [ :each | (plain workbook sheetNamed: each key) -> each value ].
+	folder = 'text' ifFalse: [ ^ self checkFormulasOf: sheets ].
+	sheets do: [ :each | each value keysAndValuesDo: [ :point :stored | self checkTextAt: point in: each key stored: stored ] ]
 ]
 
 { #category : 'computing' }

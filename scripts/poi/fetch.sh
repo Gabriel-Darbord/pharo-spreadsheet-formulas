@@ -5,7 +5,7 @@
 set -eu
 cd "$(dirname "$0")/../.."
 
-commit=def786e8632bbaa49e4c42fcfcee88994c2aa5e2
+commit=fbc525241500155221aab68dbf33749f6874372c
 tests=test-data/spreadsheet
 source=data/poi
 libraries=data/java
@@ -46,3 +46,4 @@ rm -rf data/plain/poi
 java -Dlog4j2.StatusLogger.level=OFF -cp "$libraries/*" scripts/poi/WorkbookToPlain.java \
     "$source/$tests" data/plain/poi/spreadsheet \
     '*EvalTestData*.xls' '*TestCaseData*.xls' '*TestCases.xls'
+python3 -I scripts/poi/text_to_plain.py "$source/$tests" data/plain/poi/text
