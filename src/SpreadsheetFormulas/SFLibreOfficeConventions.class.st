@@ -182,6 +182,12 @@ SFLibreOfficeConventions >> negativeCurrencyFormat: aString [
 	^ '-' , aString
 ]
 
+{ #category : 'texts' }
+SFLibreOfficeConventions >> numberFormatSectionClass [
+
+	^ SFLibreOfficeFormatSection
+]
+
 { #category : 'converting' }
 SFLibreOfficeConventions >> numberFromText: aString [
 	"TRUE and FALSE are numbers too, as texts."

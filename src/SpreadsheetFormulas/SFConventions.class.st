@@ -366,6 +366,12 @@ SFConventions >> negativeCurrencyFormat: aString [
 	^ String streamContents: [ :stream | stream << '(' << aString << ')' ]
 ]
 
+{ #category : 'texts' }
+SFConventions >> numberFormatSectionClass [
+
+	^ SFNumberFormatSection
+]
+
 { #category : 'converting' }
 SFConventions >> numberFromCriterion: aString [
 	"The number after the operator of a criterion, or nil."

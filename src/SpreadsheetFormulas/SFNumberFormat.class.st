@@ -26,19 +26,24 @@ SFNumberFormat class >> fromString: aString [
 ]
 
 { #category : 'writing' }
+SFNumberFormat >> conditionalSectionFor: aNumber upTo: count [
+	"An explicit condition takes priority. Without a fallback section use General."
+
+	1 to: count do: [ :index |
+			| section |
+			section := sections at: index.
+			(section hasCondition and: [ section accepts: aNumber ]) ifTrue: [ ^ index ] ].
+	^ (1 to: count) detect: [ :index | (sections at: index) hasCondition not ] ifNone: [ 0 ]
+]
+
+{ #category : 'writing' }
 SFNumberFormat >> indexOfSectionFor: aNumber [
 
 	| count |
-	count := (sections size min: 3) min: (sections size = 4
-			          ifTrue: [ 3 ]
-			          ifFalse: [ sections size ]).
-	(sections anySatisfy: [ :each | each hasCondition ]) ifTrue: [
-			1 to: count do: [ :index |
-			((sections at: index) hasCondition and: [ (sections at: index) accepts: aNumber ]) ifTrue: [ ^ index ] ].
-			1 to: count do: [ :index | (sections at: index) hasCondition ifFalse: [ ^ index ] ].
-			^ count ].
-	(aNumber < 0.0 and: [ count >= 2 ]) ifTrue: [ ^ 2 ].
-	^ (aNumber = 0.0 and: [ count >= 3 ])
+	count := sections size min: 3.
+	(sections anySatisfy: #hasCondition) ifTrue: [ ^ self conditionalSectionFor: aNumber upTo: count ].
+	(aNumber < 0 and: [ count >= 2 ]) ifTrue: [ ^ 2 ].
+	^ (aNumber isZero and: [ count >= 3 ])
 		  ifTrue: [ 3 ]
 		  ifFalse: [ 1 ]
 ]
@@ -66,7 +71,13 @@ SFNumberFormat >> partsOf: aString [
 { #category : 'writing' }
 SFNumberFormat >> setText: aString [
 
-	sections := (self partsOf: aString) collect: [ :part | SFNumberFormatSection fromString: part ]
+	self setText: aString sectionClass: SFNumberFormatSection
+]
+
+{ #category : 'writing' }
+SFNumberFormat >> setText: aString sectionClass: sectionClass [
+
+	sections := (self partsOf: aString) collect: [ :part | sectionClass fromString: part ]
 ]
 
 { #category : 'writing' }
@@ -74,7 +85,8 @@ SFNumberFormat >> textOf: aNumber calendar: aCalendar [
 
 	| index section isNegative |
 	index := self indexOfSectionFor: aNumber.
-	section := sections at: index ifAbsent: [ ^ '' ].
+	index = 0 ifTrue: [ ^ sections first generalText: aNumber ].
+	section := sections at: index.
 	isNegative := aNumber < 0.0 and: [ index = 1 or: [ section hasCondition or: [ index = 3 ] ] ].
 	(section isDate and: [ aNumber < 0.0 and: [ index = 1 and: [ (section has: #elapsed) not ] ] ]) ifTrue: [
 		^ SFError value signal: 'a date is not negative' ].

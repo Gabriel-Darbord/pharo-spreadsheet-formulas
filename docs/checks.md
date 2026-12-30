@@ -39,7 +39,7 @@ In an image, `(SFChecks on: folder) libreOffice` answers an object whose
 | Data | Version | Licence |
 | --- | --- | --- |
 | [Function tests of LibreOffice](https://github.com/LibreOffice/core/tree/3522c0c1d1b0d1ef3ab59d1e3b5622731611688c/sc/qa/unit/data/functions) | one commit, in `scripts/libreoffice/fetch.sh` | MPL-2.0 |
-| [Workbooks of Apache POI](https://github.com/apache/poi/tree/def786e8632bbaa49e4c42fcfcee88994c2aa5e2/test-data/spreadsheet) | one commit, in `scripts/poi/fetch.sh` | Apache-2.0 |
+| [Workbooks of Apache POI](https://github.com/apache/poi/tree/fbc525241500155221aab68dbf33749f6874372c/test-data/spreadsheet) | one commit, in `scripts/poi/fetch.sh` | Apache-2.0 |
 | LibreOffice, which computes the random sheets | in `scripts/libreoffice/Dockerfile` | MPL-2.0 |
 
 The scripts fetch the data. This repository has no copy of it, and no code of
@@ -68,7 +68,15 @@ that the file stored. For volatile functions, C is enough. In the few rows
 where the file itself stored that its own check fails, it is enough that both
 cells have the stored values, or that C is TRUE.
 
-**The workbooks of Apache POI and the random sheets** have no such table. Each
+**The TEXT tests of Apache POI** are in Excel files with the extension
+`.xlsx`. The script `scripts/poi/text_to_plain.py` reads the sheet `Tests`
+and adjusts the references of each shared formula to its row. Column B has
+the format and C the value. When C has a formula, the check computes it too.
+Only column A supplies expected results. The check compares each string
+exactly, including spaces and case. It then puts `#N/A` in C, checks that
+A gives that error and restores C. A must give the stored string again.
+
+**The .xls workbooks of Apache POI and the random sheets** have no such table. Each
 formula is a test, and must give the stored value.
 
 Two numbers are equal when they differ by less than 1e-10 of their size, or by
