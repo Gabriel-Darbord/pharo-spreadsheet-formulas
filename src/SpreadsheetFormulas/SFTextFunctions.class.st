@@ -511,14 +511,14 @@ SFTextFunctions >> text: value format: format [
 	"A number as a text, with a format such as `0.00` or `yyyy-mm-dd`."
 
 	<formula: 'TEXT(value:value, format:text)'>
-	| number |
-	(value == true or: [ value == false ]) ifTrue: [ self conventions logicalsAreNumbers ifFalse: [ ^ value sfTextIn: evaluation ] ].
+	| number pattern |
+	pattern := SFNumberFormat new setText: format sectionClass: self conventions numberFormatSectionClass.
+	(value sfType == #logical and: [ self conventions logicalsAreNumbers not ]) ifTrue: [
+		^ pattern textOfString: (value sfTextIn: evaluation) ].
 	number := value isString
 		          ifTrue: [ self conventions numberFromText: value ]
 		          ifFalse: [ value sfNumberIn: evaluation ].
-	^ number
-		  ifNil: [ (SFNumberFormat fromString: format) textOfString: value ]
-		  ifNotNil: [ (SFNumberFormat fromString: format) textOf: number calendar: self calendar ]
+	^ number ifNil: [ pattern textOfString: value ] ifNotNil: [ pattern textOf: number calendar: self calendar ]
 ]
 
 { #category : 'functions' }

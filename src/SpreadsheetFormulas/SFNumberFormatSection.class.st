@@ -2,7 +2,7 @@
 I am a part of a number format, for one kind of value. I keep the format as tokens, each an association of a kind with a text:
 
 - `#digit` with `0`, `#` or `?`, `#point`, `#comma`, `#percent`, `#slash`;
-- `#exponent` with its sign;
+- `#exponent` with its letter and sign, `#denominator` with a fixed divisor;
 - `#date` with letters such as `yyyy`, `#elapsed` with the letters of `[hh]`, `#fraction` with the zeros after the seconds, `#half` with `AM/PM`;
 - `#text` for `@`, `#general`, and `#literal` for all other text.
 
@@ -50,6 +50,12 @@ SFNumberFormatSection >> add: aSymbol text: aString [
 ]
 
 { #category : 'writing' }
+SFNumberFormatSection >> blankPlaces: field [
+
+	^ String new: (field sum: [ :token | token value size ]) withAll: self digitSpace
+]
+
+{ #category : 'writing' }
 SFNumberFormatSection >> dayNames [
 
 	^ #( 'Sunday' 'Monday' 'Tuesday' 'Wednesday' 'Thursday' 'Friday' 'Saturday' )
@@ -77,7 +83,7 @@ SFNumberFormatSection >> decimalText: digits from: start [
 								  index := index + 1.
 								  (token value = '0' or: [ index <= needed ])
 									  ifTrue: [ stream nextPut: (digits at: index) ]
-									  ifFalse: [ token value = '?' ifTrue: [ stream nextPut: $  ] ] ]
+									  ifFalse: [ token value = '?' ifTrue: [ stream nextPut: self digitSpace ] ] ]
 						  ifFalse: [ token key == #comma ifFalse: [ stream << token value ] ] ] ]
 ]
 
@@ -87,6 +93,23 @@ SFNumberFormatSection >> digitOf: digits fromRight: count placeholder: placehold
 	^ count < digits size
 		  ifTrue: [ digits at: digits size - count ]
 		  ifFalse: [ self paddingFor: placeholder ]
+]
+
+{ #category : 'writing' }
+SFNumberFormatSection >> digitSpace [
+
+	^ Character space
+]
+
+{ #category : 'writing' }
+SFNumberFormatSection >> exponentSignPosition [
+	"The sign goes immediately before the first placeholder, after any literal."
+
+	| first |
+	first := self indexOf: #digit.
+	^ first = 0
+		  ifTrue: [ tokens size + 1 ]
+		  ifFalse: [ first ]
 ]
 
 { #category : 'reading' }
@@ -101,6 +124,17 @@ SFNumberFormatSection >> findMinutes [
 							 (index > 1 and: [ (parts at: index - 1) value first = $h ]) or: [
 								 index < parts size and: [ (parts at: index + 1) value first = $s ] ] ] ]) ifTrue: [
 				token value: (String new: token value size withAll: $n) ] ]
+]
+
+{ #category : 'writing' }
+SFNumberFormatSection >> generalText: aNumber [
+	"Excel's TEXT allows eleven characters apart from the sign. Use up to nine fractional places, or six significant digits with an exponent."
+
+	| decimal count |
+	decimal := SFDecimal fromFloat: aNumber asFloat.
+	count := decimal integerDigitCount.
+	(count between: -8 and: 11) ifFalse: [ ^ (decimal roundedToPlaces: 6 - count) withoutTrailingZeros scientificString ].
+	^ (decimal roundedToPlaces: ((10 - count min: 9) max: 0)) withoutTrailingZeros plainString
 ]
 
 { #category : 'writing' }
@@ -168,6 +202,20 @@ SFNumberFormatSection >> lastIntegerPlace [
 	^ (1 to: self pointIndex - 1) findLast: [ :index | (tokens at: index) key == #digit ]
 ]
 
+{ #category : 'reading' }
+SFNumberFormatSection >> markDurationParts [
+	"In a duration m is minutes in any order. A unit in brackets also denotes a total where it occurs again without brackets."
+
+	| units |
+	units := tokens select: [ :token | token key == #elapsed ] thenCollect: [ :token | token value first ].
+	tokens do: [ :token |
+			token key == #date ifTrue: [
+					(units includes: token value first)
+						ifTrue: [ token key: #elapsed ]
+						ifFalse: [
+						(token value first = $m and: [ token value size <= 2 ]) ifTrue: [ token value: (String new: token value size withAll: $n) ] ] ] ]
+]
+
 { #category : 'writing' }
 SFNumberFormatSection >> monthNames [
 
@@ -180,7 +228,7 @@ SFNumberFormatSection >> paddingFor: placeholder [
 	placeholder = '#' ifTrue: [ ^ nil ].
 	^ placeholder = '0'
 		  ifTrue: [ $0 ]
-		  ifFalse: [ Character space ]
+		  ifFalse: [ self digitSpace ]
 ]
 
 { #category : 'writing' }
@@ -204,8 +252,8 @@ SFNumberFormatSection >> pointIndex [
 SFNumberFormatSection >> prepend: character to: parts after: count grouped: grouped [
 
 	(grouped and: [ count > 0 and: [ count \\ 3 = 0 ] ]) ifTrue: [
-			parts addFirst: (character = Character space
-					 ifTrue: [ ' ' ]
+			parts addFirst: (character = self digitSpace
+					 ifTrue: [ self digitSpace asString ]
 					 ifFalse: [ ',' ]) ].
 	parts addFirst: character asString
 ]
@@ -217,7 +265,9 @@ SFNumberFormatSection >> read: aString [
 	tokens := OrderedCollection new.
 	source := aString readStream.
 	[ source atEnd ] whileFalse: [ self readTokenFrom: source ].
-	self findMinutes
+	(self has: #elapsed)
+		ifTrue: [ self markDurationParts ]
+		ifFalse: [ self findMinutes ]
 ]
 
 { #category : 'reading' }
@@ -234,6 +284,16 @@ SFNumberFormatSection >> readBracket: aString [
 	aString first = $$ ifTrue: [ ^ self add: #literal text: (aString allButFirst copyUpTo: $-) ].
 	(('hms' includes: lowercase first) and: [ lowercase allSatisfy: [ :each | each = lowercase first ] ]) ifTrue: [
 		self add: #elapsed text: lowercase ]
+]
+
+{ #category : 'reading' }
+SFNumberFormatSection >> readDigit: character from: source [
+	"Zero is already a placeholder. A nonzero digit after the fraction bar starts a fixed denominator."
+
+	((self has: #digit) and: [ tokens last key == #slash ]) ifFalse: [ ^ self add: #literal text: character asString ].
+	self add: #denominator text: (String streamContents: [ :stream |
+				 stream nextPut: character.
+				 [ source atEnd not and: [ source peek isDigit ] ] whileTrue: [ stream nextPut: source next ] ])
 ]
 
 { #category : 'reading' }
@@ -266,6 +326,19 @@ SFNumberFormatSection >> readLiteral: character from: source [
 ]
 
 { #category : 'reading' }
+SFNumberFormatSection >> readNumberSymbol: character from: source [
+
+	(character asUppercase = $E and: [ source atEnd not and: [ '+-' includes: source peek ] ]) ifTrue: [
+		^ self add: #exponent text: (String with: character with: source next) ].
+	character isDigit ifTrue: [ ^ self readDigit: character from: source ].
+	character = $. ifTrue: [ ^ self readPointFrom: source ].
+	(character = $, and: [ self has: #digit ]) ifTrue: [ ^ self add: #comma text: ',' ].
+	character = $% ifTrue: [ ^ self add: #percent text: '%' ].
+	character = $/ ifTrue: [ ^ self add: #slash text: '/' ].
+	self add: #literal text: character asString
+]
+
+{ #category : 'reading' }
 SFNumberFormatSection >> readPointFrom: source [
 	"A point after seconds begins their fraction."
 
@@ -286,25 +359,16 @@ SFNumberFormatSection >> readTokenFrom: source [
 	| character |
 	(self skip: 'General' in: source) ifTrue: [ ^ self add: #general text: '' ].
 	(self skip: 'AM/PM' in: source) ifTrue: [ ^ self add: #half text: 'AM/PM' ].
-	(self skip: 'A/P' in: source) ifTrue: [ ^ self add: #half text: 'A/P' ].
+	(self skip: 'A/P' in: source) ifTrue: [
+			source skip: -3.
+			^ self add: #half text: (source next: 3) ].
 	character := source next.
 	('0#?' includes: character) ifTrue: [ ^ self add: #digit text: character asString ].
 	('ymdhsYMDHS' includes: character) ifTrue: [
 			source skip: -1.
 			^ self readLettersFrom: source ].
 	('"_*\[@' includes: character) ifTrue: [ ^ self readLiteral: character from: source ].
-	(character asUppercase = $E and: [ source atEnd not and: [ '+-' includes: source peek ] ]) ifTrue: [
-		^ self add: #exponent text: (String with: character with: source next) ].
-	character = $. ifTrue: [ ^ self readPointFrom: source ].
-	character = $, ifTrue: [
-			^ self
-				  add: ((self has: #digit)
-						   ifTrue: [ #comma ]
-						   ifFalse: [ #literal ])
-				  text: ',' ].
-	character = $% ifTrue: [ ^ self add: #percent text: '%' ].
-	character = $/ ifTrue: [ ^ self add: #slash text: '/' ].
-	self add: #literal text: character asString
+	self readNumberSymbol: character from: source
 ]
 
 { #category : 'writing' }
@@ -427,7 +491,7 @@ SFNumberFormatSection >> textOfDecimal: decimal scientific: scientific [
 	integer := written first: count.
 	integer = '0' ifTrue: [
 			integer := scientific
-				           ifTrue: [ String new: self integerPlaces withAll: $0 ]
+				           ifTrue: [ self zeroMantissa ]
 				           ifFalse: [ '' ] ].
 	^ String streamContents: [ :stream |
 			  stream << (self integerText: integer upTo: self pointIndex - 1 isGrouped: grouped)
@@ -450,13 +514,13 @@ SFNumberFormatSection >> textOfDuration: letters seconds: anInteger [
 { #category : 'writing' }
 SFNumberFormatSection >> textOfHalf: aString hours: anInteger [
 
-	| half |
-	half := anInteger < 12
-		        ifTrue: [ 'AM' ]
-		        ifFalse: [ 'PM' ].
-	^ aString size = 3
-		  ifTrue: [ half first: 1 ]
-		  ifFalse: [ half ]
+	aString size = 3 ifTrue: [
+			^ (anInteger < 12
+				   ifTrue: [ aString first ]
+				   ifFalse: [ aString last ]) asString ].
+	^ anInteger < 12
+		  ifTrue: [ 'AM' ]
+		  ifFalse: [ 'PM' ]
 ]
 
 { #category : 'writing' }
@@ -468,7 +532,7 @@ SFNumberFormatSection >> textOfNumber: aNumber [
 	slash := self indexOf: #slash.
 	slash > 0 ifTrue: [
 			fraction := SFFractionFormat new.
-			(fraction read: tokens slash: slash) ifTrue: [ ^ fraction textOf: aNumber ] ].
+			(fraction read: tokens slash: slash) ifTrue: [ ^ fraction textOf: aNumber in: self ] ].
 	^ self textOfPlain: aNumber
 ]
 
@@ -516,22 +580,29 @@ SFNumberFormatSection >> textWithGeneral: aNumber [
 
 	^ String streamContents: [ :stream |
 			  tokens do: [ :token |
-					  stream << ((#( #general #text ) includes: token key)
-						   ifTrue: [ (SFDecimal fromFloat: aNumber asFloat) generalString ]
-						   ifFalse: [ token value ]) ] ]
+					  stream << (token key == #general
+						   ifTrue: [ self generalText: aNumber ]
+						   ifFalse: [
+								   token key == #text
+									   ifTrue: [ (SFDecimal fromFloat: aNumber asFloat) generalString ]
+									   ifFalse: [ token value ] ]) ] ]
 ]
 
 { #category : 'writing' }
 SFNumberFormatSection >> writeExponent: power showPlus: showPlus on: stream [
-	"The sign goes immediately before the first placeholder, after any literal."
 
 	| first field |
-	first := self indexOf: #digit.
-	first = 0 ifTrue: [ first := tokens size + 1 ].
+	first := self exponentSignPosition.
 	1 to: first - 1 do: [ :i | (tokens at: i) key == #comma ifFalse: [ stream << (tokens at: i) value ] ].
 	power < 0
 		ifTrue: [ stream nextPut: $- ]
 		ifFalse: [ showPlus ifTrue: [ stream nextPut: $+ ] ].
 	field := self partFrom: first to: tokens size.
 	stream << (field integerText: power abs printString upTo: tokens size - first + 1 isGrouped: false)
+]
+
+{ #category : 'writing' }
+SFNumberFormatSection >> zeroMantissa [
+
+	^ String new: self integerPlaces withAll: $0
 ]

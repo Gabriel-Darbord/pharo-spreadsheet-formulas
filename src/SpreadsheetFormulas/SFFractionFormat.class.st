@@ -14,7 +14,8 @@ Class {
 		'numerator',
 		'bar',
 		'denominator',
-		'suffix'
+		'suffix',
+		'section'
 	],
 	#category : 'SpreadsheetFormulas-Computing',
 	#package : 'SpreadsheetFormulas',
@@ -25,15 +26,16 @@ Class {
 SFFractionFormat >> fractionFor: aFraction [
 	"The numerator and the denominator. The format gives the denominator, or how many digits it may have."
 
-	| written best bestError |
-	written := self join: denominator.
-	((written allSatisfy: [ :each | each isDigit ]) and: [ written asInteger > 0 ]) ifTrue: [
+	| best bestError |
+	denominator first key == #denominator ifTrue: [
+			| fixed |
+			fixed := denominator first value asInteger.
 			^ {
-				  (aFraction * written asInteger) rounded.
-				  written asInteger } ].
+				  (aFraction * fixed) rounded.
+				  fixed } ].
 	best := { 0. 1 }.
 	bestError := aFraction.
-	1 to: (10 raisedTo: (written size min: 4)) - 1 do: [ :divisor |
+	1 to: (10 raisedTo: (denominator size min: 4)) - 1 do: [ :divisor |
 			| dividend error |
 			dividend := (aFraction * divisor + (1 / 2)) floor.
 			error := (aFraction - (dividend / divisor)) abs.
@@ -54,16 +56,10 @@ SFFractionFormat >> hasPlace: placeholder in: tokens [
 { #category : 'writing' }
 SFFractionFormat >> integer: digits in: field [
 
-	^ (SFNumberFormatSection new setTokens: field)
+	^ (section class new setTokens: field)
 		  integerText: digits
 		  upTo: field size
 		  isGrouped: (field anySatisfy: [ :token | token key == #comma ])
-]
-
-{ #category : 'reading' }
-SFFractionFormat >> isDenominatorPlace: token [
-
-	^ token key == #digit or: [ token key == #literal and: [ token value isNotEmpty and: [ token value allSatisfy: #isDigit ] ] ]
 ]
 
 { #category : 'reading' }
@@ -79,7 +75,7 @@ SFFractionFormat >> read: tokens slash: slash [
 	last := (1 to: slash - 1) findLast: [ :i | (tokens at: i) key == #digit ].
 	last = 0 ifTrue: [ ^ false ].
 	start := slash + 1.
-	[ start <= tokens size and: [ (self isDenominatorPlace: (tokens at: start)) not ] ] whileTrue: [ start := start + 1 ].
+	[ start <= tokens size and: [ (#( digit denominator ) includes: (tokens at: start) key) not ] ] whileTrue: [ start := start + 1 ].
 	start > tokens size ifTrue: [ ^ false ].
 	self readDenominatorIn: tokens startingAt: start.
 	self readNumeratorIn: tokens endingAt: last.
@@ -89,10 +85,12 @@ SFFractionFormat >> read: tokens slash: slash [
 
 { #category : 'reading' }
 SFFractionFormat >> readDenominatorIn: tokens startingAt: start [
+	"An explicit denominator is one token. A run of placeholders ends before a literal, even a quoted digit."
 
 	| stop |
 	stop := start.
-	[ stop < tokens size and: [ self isDenominatorPlace: (tokens at: stop + 1) ] ] whileTrue: [ stop := stop + 1 ].
+	(tokens at: start) key == #digit ifTrue: [
+		[ stop < tokens size and: [ (tokens at: stop + 1) key == #digit ] ] whileTrue: [ stop := stop + 1 ] ].
 	denominator := tokens copyFrom: start to: stop.
 	suffix := self join: (tokens allButFirst: stop)
 ]
@@ -124,9 +122,10 @@ SFFractionFormat >> showsWhole: integer numerator: dividend [
 ]
 
 { #category : 'writing' }
-SFFractionFormat >> textOf: aNumber [
+SFFractionFormat >> textOf: aNumber in: aSection [
 
 	| number integer fraction mixed |
+	section := aSection.
 	mixed := whole anySatisfy: [ :token | token key == #digit ].
 	number := (SFDecimal fromFloat: aNumber asFloat) asFloat asTrueFraction.
 	integer := mixed
@@ -153,14 +152,15 @@ SFFractionFormat >> writeFraction: pair on: stream [
 	digits := pair first printString.
 	required > 0 ifTrue: [ digits := pair first printPaddedWith: $0 to: numerator size - required + 1 ].
 	stream << (self integer: digits in: numerator) << bar.
-	(denominator anySatisfy: [ :each | each key == #literal ]) ifTrue: [
+	denominator first key == #denominator ifTrue: [
 			stream << (self join: denominator).
 			^ self ].
 	(self hasPlace: '0' in: denominator) ifTrue: [
 			stream << (self integer: pair last printString in: denominator).
 			^ self ].
 	stream print: pair last.
-	pair last printString size + 1 to: denominator size do: [ :i | (denominator at: i) value = '?' ifTrue: [ stream space ] ]
+	pair last printString size + 1 to: denominator size do: [ :i |
+	(denominator at: i) value = '?' ifTrue: [ stream nextPut: section digitSpace ] ]
 ]
 
 { #category : 'writing' }
@@ -170,7 +170,11 @@ SFFractionFormat >> writeMixed: integer fraction: fraction on: stream [
 	(fraction first = 0 and: [ (self hasPlace: '0' in: numerator) not ]) ifTrue: [
 			stream << (self integer: integer printString in: whole).
 			(self reservesSpace or: [ self hasPlace: '?' in: denominator ]) ifTrue: [
-				stream next: separator size + numerator size + bar size + (self join: denominator) size put: Character space ].
+					stream
+						next: separator size put: Character space;
+						<< (section blankPlaces: numerator);
+						next: bar size put: Character space;
+						<< (section blankPlaces: denominator) ].
 			^ self ].
 	(self showsWhole: integer numerator: fraction first)
 		ifTrue: [ stream << (self integer: integer printString in: whole) << separator ]

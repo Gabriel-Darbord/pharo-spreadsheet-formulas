@@ -58,6 +58,19 @@ conventions. The formulas refer to these cells:
 | `=1E21&""` | `"1E+21"` | `"1E+021"` | |
 | `=CODE("")` | `#VALUE!` | `0` | |
 | `=DOLLAR(-5)` | `"($5.00)"` | `"-$5.00"` | |
+| `=TEXT(TRUE,"0")` | `"TRUE"` | `"1"` | Excel uses the text section for a logical value. LibreOffice formats it as a number. |
+| `=TEXT(1E11,"General")` | `"1E+11"` | `"100000000000"` | Excel switches to a power of ten sooner in TEXT. |
+| `=TEXT(0.75,"h A/P")` | `"6 P"` | `"6 p"` | Excel keeps the case of the short time marker. |
+
+In Excel, `TEXT` uses `General` when the only section has a condition that
+does not hold. It shows a power of ten for a nonzero magnitude below
+`1E-9` or at least `1E11`. This rule is specific to the format. Joining a
+number to a string with `&` still uses the usual conversion.
+
+The sign of an exponent follows the letter in LibreOffice. In Excel it
+goes just before the first digit position, after any literal. In fractions
+and exponents, `?` reserves a missing digit with a space in Excel and a
+figure space in LibreOffice.
 
 ### Which error wins
 

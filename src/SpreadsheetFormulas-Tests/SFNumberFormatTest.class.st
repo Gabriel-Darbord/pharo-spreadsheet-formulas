@@ -19,6 +19,16 @@ SFNumberFormatTest >> testCommas [
 ]
 
 { #category : 'tests' }
+SFNumberFormatTest >> testConditionalFormat [
+
+	self
+		assert: '=TEXT(-9,"[=10]0.00")' gives: '-9';
+		assert: '=TEXT(10,"[=10]0.00")' gives: '10.00';
+		assert: '=TEXT(11,"[=10]0.00;0.0")' gives: '11.0';
+		assert: '=TEXT(11,"[<10]0.00;")' gives: ''
+]
+
+{ #category : 'tests' }
 SFNumberFormatTest >> testDates [
 
 	self
@@ -42,6 +52,15 @@ SFNumberFormatTest >> testExponents [
 ]
 
 { #category : 'tests' }
+SFNumberFormatTest >> testFractionLiterals [
+
+	self
+		assert: '=TEXT(0.75,"#/##""2""")' gives: '3/42';
+		assert: '=TEXT(0.3,"# #/10")' gives: '3/10';
+		assert: '=TEXT(1,"# ?/?")' gives: '1    '
+]
+
+{ #category : 'tests' }
 SFNumberFormatTest >> testFractions [
 
 	self
@@ -53,6 +72,51 @@ SFNumberFormatTest >> testFractions [
 		assert: '=TEXT(0,"#/#")' gives: '0/1';
 		assert: '=TEXT(1.75,"# ?0#/000")' gives: '1  03/004';
 		assert: '=TEXT(0.375,"# #/8")' gives: '3/8'
+]
+
+{ #category : 'tests' }
+SFNumberFormatTest >> testGeneral [
+
+	self
+		assert: '=TEXT(1.2345678919,"General")' gives: '1.234567892';
+		assert: '=TEXT(1E10,"General")' gives: '10000000000';
+		assert: '=TEXT(-112345900000,"General")' gives: '-1.12346E+11';
+		assert: '=TEXT(1E-9,"General")' gives: '0.000000001';
+		assert: '=TEXT(1E-10,"General")' gives: '1E-10';
+		assert: '=1E11&""' gives: '100000000000'
+]
+
+{ #category : 'tests' }
+SFNumberFormatTest >> testLibreOfficeFigureSpaces [
+
+	| space |
+	space := (Character value: 16r2007) asString.
+	book conventions: SFConventions libreOffice.
+	self
+		assert: '=TEXT(1,"# ?/?")' gives: ('1 {1} {1}' format: { space });
+		assert: '=TEXT(0.25,"# ??/??")' gives: (' {1}1/4{1}' format: { space });
+		assert: '=TEXT(1,"0.0E+??")' gives: ('1.0E+{1}0' format: { space })
+]
+
+{ #category : 'tests' }
+SFNumberFormatTest >> testLibreOfficeFormats [
+
+	book conventions: SFConventions libreOffice.
+	self
+		assert: '=TEXT(TRUE,"0")' gives: '1';
+		assert: '=TEXT(1E11,"General")' gives: '100000000000';
+		assert: '=TEXT(0.75,"h A/P")' gives: '6 p';
+		assert: '=TEXT(32,"0E+|00")' gives: '3E+|01';
+		assert: '=TEXT(0,"##.0e+#")' gives: '0.0e+0'
+]
+
+{ #category : 'tests' }
+SFNumberFormatTest >> testLogicalFormat [
+
+	self
+		assert: '=TEXT(TRUE,";;;-@-@")' gives: '-TRUE-TRUE';
+		assert: '=TEXT(FALSE,";;;""no""")' gives: 'no';
+		assert: '=TEXT(FALSE,"0")' gives: 'FALSE'
 ]
 
 { #category : 'tests' }
@@ -78,4 +142,16 @@ SFNumberFormatTest >> testSections [
 		assert: '=TEXT("a","0;(0);zero;<@>")' gives: '<a>';
 		assert: '=TEXT(-5,"0.0")' gives: '-5.0';
 		assert: '=TEXT(5,"0"" km""")' gives: '5 km'
+]
+
+{ #category : 'tests' }
+SFNumberFormatTest >> testTimeFields [
+
+	self
+		assert: '=TEXT(0.75,"h a/p")' gives: '6 p';
+		assert: '=TEXT(0.75,"h A/P")' gives: '6 P';
+		assert: '=TEXT(0.75,"h am/pm")' gives: '6 PM';
+		assert: '=TEXT(2.25,"[h] hh")' gives: '54 54';
+		assert: '=TEXT(1.5,"[s] ss")' gives: '129600 129600';
+		assert: '=TEXT(1.25,"s:m [hh]")' gives: '0:0 30'
 ]
